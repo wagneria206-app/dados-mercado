@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-2a69jKAAkkWRQBaN/4ZGidtG+RxOA/eKRfvViPIiNkY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-nU75bBrKG2eBLR30vVlGgcIgswa6M/O+62cWHpfogoU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -6325,7 +6325,8 @@ function sdFaixa(dias,hoje){const out=[],t0=Date.parse((hoje||new Date().toISOSt
 const sdQuando=s=>{if(!s)return "—";const t=Date.parse(s);return isFinite(t)?new Date(t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"—"};
 function saudeHtml(){
   const D=SD.d;const R=D.robos||[],F=D.fontes||[],ruins=F.filter(f=>!f.ok),rFal=R.filter(r=>r.ultimo&&!r.ultimo.ok);
-  let h='<h3>Saúde das fontes</h3><p class="sub">'+(ruins.length||rFal.length?'<b class="neg">Atenção:</b> '+[rFal.length?rFal.length+' robô'+(rFal.length>1?'s':'')+' com a última execução falhando':'',ruins.length?ruins.length+' fonte'+(ruins.length>1?'s':'')+' com problema':''].filter(Boolean).join(' e ')+'. O app continua mostrando os últimos dados válidos.':'<b class="pos">Tudo funcionando.</b> Todos os robôs rodaram e todas as fontes responderam na última leitura.')+' Cada quadradinho é um dia (verde: funcionou; vermelho: falhou; amarelo: falhou e depois funcionou). A conferência cruzada compara fontes diferentes que precisam contar a mesma história (por exemplo, o Ibovespa e o BOVA11), para pegar dado errado, e não só dado ausente.</p>';
+  const pa=sdParado();
+  let h='<h3>Saúde das fontes</h3>'+(pa?'<p class="sub"><b class="neg">Atenção:</b> '+sdParadoTxt(pa)+'. A situação abaixo é a da última atualização.</p>':'')+'<p class="sub">'+(ruins.length||rFal.length?'<b class="neg">Atenção:</b> '+[rFal.length?rFal.length+' robô'+(rFal.length>1?'s':'')+' com a última execução falhando':'',ruins.length?ruins.length+' fonte'+(ruins.length>1?'s':'')+' com problema':''].filter(Boolean).join(' e ')+'. O app continua mostrando os últimos dados válidos.':'<b class="pos">Tudo funcionando.</b> Todos os robôs rodaram e todas as fontes responderam na última leitura.')+' Cada quadradinho é um dia (verde: funcionou; vermelho: falhou; amarelo: falhou e depois funcionou). A conferência cruzada compara fontes diferentes que precisam contar a mesma história (por exemplo, o Ibovespa e o BOVA11), para pegar dado errado, e não só dado ausente.</p>';
   h+='<div class="tablewrap" style="max-height:none"><table class="ctab"><thead><tr><th style="text-align:left">Robô</th><th>Última execução</th><th class="c-ph">Últimos 30 dias</th><th class="c-sm">Execuções sem falha</th></tr></thead><tbody>'
     +R.map(r=>'<tr><td style="text-align:left">'+esc(r.nome)+'</td><td>'+(r.ultimo?'<span class="fnq '+(r.ultimo.ok?'fnq1':'fnq4')+'">'+(r.ultimo.ok?'ok':'falhou')+'</span> '+sdQuando(r.ultimo.em):'—')+'</td><td class="c-ph">'+sdFaixa(r.dias,D.hoje)+'</td><td class="c-sm">'+(r.n?fx(r.ok/r.n*100,0)+'% <small>('+r.ok+' de '+r.n+')</small>':'—')+'</td></tr>').join("")+'</tbody></table></div>';
   const G={};F.forEach(f=>{(G[f.grupo]=G[f.grupo]||[]).push(f)});
@@ -6340,12 +6341,19 @@ const SD_TELA={rs:["bcb_cdi_selic","bcb_dolar_ptax","anbima_curva_juros","b3_fut
   in:["ibge_ipca","bcb_ibge_inflacao","anbima_curva_juros"],ix:["anbima_ima"],fx:["bcb_dolar_ptax","b3_futuros","dolar_fundamentos","x_dolar"],
   fa:["fundos"],fr:["fundos"],fc:["fundos"],fg:["fundos"],aa:["ativos","x_ibov"],ar:["ativos"],ac:["ativos"],ag:["ativos"],au:["indices","screener","empresas","x_spx"],
   sp:["fundos","ativos","bcb_cdi_selic"],pub:["anbima_titulos_publicos","tesouro_direto_site","bcb_cdi_selic","ibge_ipca"],pc:["anbima_debentures","anbima_cri_cra","snd_catalogo_debentures"],bank:["bcb_cdi_selic","anbima_curva_juros"],fund:["fundos","bcb_cdi_selic"],sc:["anbima_titulos_publicos","anbima_curva_juros"],sim:["tesouro_direto_site","anbima_curva_juros"]};
-function fonteAviso(m){const el=$("fonteAviso");if(!el)return;sdLoad();const D=SD.d;if(!D||!SD_TELA[m]){el.hidden=true;return}
+/* servidor parado: o painel de saúde é refeito a cada 3 horas; sem atualização há mais de 9 horas, nada está sendo coletado */
+const SD_PARADO_H=9;
+function sdParado(){const D=SD.d;if(!D||!D.ts)return null;const t=Date.parse(D.ts);if(!isFinite(t))return null;const h=(Date.now()-t)/3600000;return h>SD_PARADO_H?{h,t}:null}
+function sdParadoTxt(p){return 'Os dados não são atualizados desde <b>'+sdQuando(new Date(p.t).toISOString())+'</b> ('+(p.h>=48?fx(p.h/24,0)+' dias':fx(p.h,0)+' horas')+'): o servidor de coleta pode estar desligado ou sem internet'}
+function fonteAviso(m){const el=$("fonteAviso");if(!el)return;sdLoad();const D=SD.d;
+  const pa=sdParado();if(pa){el.innerHTML='<b>Atenção:</b> '+sdParadoTxt(pa)+'. A tela mostra os últimos dados válidos. <button type="button" class="link" data-saude="1">Ver a saúde das fontes ›</button>';el.hidden=false;return}
+  if(!D||!SD_TELA[m]){el.hidden=true;return}
   const L=(D.fontes||[]).filter(f=>SD_TELA[m].includes(f.id)&&!f.ok);if(!L.length){el.hidden=true;return}
   el.innerHTML='<b>Atenção:</b> '+L.map(f=>esc(f.nome)+' <small>('+esc(String(f.erro||"com problema").slice(0,90))+')</small>').join("; ")+'. A tela mostra os últimos dados válidos. <button type="button" class="link" data-saude="1">Ver a saúde das fontes ›</button>';el.hidden=false}
 // o atalho [data-saude] abre a janela de saúde: 534-saude-no-cabecalho.js
 /* ---------- saúde das fontes no cabeçalho: um ícone com a cor da situação (verde, amarelo, vermelho) que abre o painel completo */
 function sdStatus(){const D=SD.d;if(!D)return SD.err?{c:"ruim",t:"Não deu para ler a saúde das fontes"}:{c:"",t:"Saúde das fontes: carregando…"};
+  const pa=sdParado();if(pa)return {c:"ruim",t:"Dados sem atualização desde "+sdQuando(new Date(pa.t).toISOString())+": o servidor de coleta pode estar parado"};
   const rFal=(D.robos||[]).filter(r=>r.ultimo&&!r.ultimo.ok),ruins=(D.fontes||[]).filter(f=>!f.ok);
   if(rFal.length)return {c:"ruim",t:"Saúde das fontes: "+rFal.length+(rFal.length>1?" robôs":" robô")+" com falha na última execução"+(ruins.length?" e "+ruins.length+(ruins.length>1?" fontes":" fonte")+" com problema":"")};
   if(ruins.length)return {c:"aviso",t:"Saúde das fontes: "+ruins.length+(ruins.length>1?" fontes":" fonte")+" com problema"};
@@ -9342,7 +9350,7 @@ let OF_T=0;document.addEventListener("input",e=>{const t=e.target;if(!t||!t.data
 /* ---------- Mercado › Agenda: tudo o que tem data, num lugar só
    Copom (decisão e ata) e Fed pelos calendários oficiais; IBGE pelo calendário de divulgações (lido direto do IBGE);
    EUA pelos calendários do BLS e do BEA; Focus às segundas (Banco Central); projeções do IPCA da ANBIMA no dia do IPCA
-   e do IPCA-15; vencimentos do DI e do dólar futuro na B3 (1º dia útil do mês). No Resumo fica só o que vem nos próximos dias. */
+   e do IPCA-15; vencimentos do DI e do dólar futuro na B3 (1º dia útil do mês) e das opções sobre ações (3ª sexta-feira do mês). No Resumo fica só o que vem nos próximos dias. */
 const AGM={f:{pais:"",tema:""}};
 const AGM_DIAS=90,AGM_SEM=["dom","seg","ter","qua","qui","sex","sáb"];
 function agmHoje(){try{return new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"})}catch(e){return new Date().toISOString().slice(0,10)}}
@@ -9361,6 +9369,9 @@ function agmEventos(dias){
   for(let t=t0-6*DAY;t<=lim;t+=DAY){const dw=new Date(t).getUTCDay();if(dw!==1)continue;let u=t;while(!isBiz(u))u+=DAY;add(u,{tit:"Boletim Focus",det:"de manhã · expectativas do mercado para Selic, IPCA, PIB e câmbio",pais:"BR",tema:"inflacao",imp:1,fonte:"Banco Central"})}
   // vencimentos na B3: DI futuro e dólar futuro vencem no 1º dia útil de cada mês
   for(let k=0;k<4;k++){const m=new Date(t0);let t=Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+k,1);while(!isBiz(t))t+=DAY;add(t,{tit:"Vencimento do DI futuro e do dólar futuro",pais:"BR",tema:"mercado",imp:1,fonte:"B3"})}
+  // opções sobre ações (vencimento mensal): 3ª sexta-feira do mês; sem pregão nesse dia, o dia útil anterior (regra da B3 desde maio/2021)
+  for(let k=0;k<4;k++){const m=new Date(t0);let t=Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+k,1);while(new Date(t).getUTCDay()!==5)t+=DAY;t+=14*DAY;while(!isBiz(t))t-=DAY;
+    add(t,{tit:"Vencimento das opções sobre ações",det:"vencimento mensal: último dia de negociação e exercício automático depois do fechamento",pais:"BR",tema:"mercado",imp:1,fonte:"B3"})}
   // IBGE e, no dia do IPCA e do IPCA-15, a nova projeção da ANBIMA
   const IB=typeof ibgeCalItens==="function"?ibgeCalItens():[];
   (IB||[]).forEach(x=>{const ipca=/^IPCA\b|IPCA-15|IPCA - 15|Índice Nacional de Preços ao Consumidor Amplo/i.test(x.tit),tema=/IPCA|INPC|IPP|Preços/i.test(x.tit)?"inflacao":/PNAD|Desocupa/i.test(x.tit)?"emprego":"atividade";
@@ -9392,7 +9403,7 @@ function agmTela(){
   const out=[h],G=[];L.forEach(e=>{const [id,nm]=agmGrupo(e.t,t0);let g=G[G.length-1];if(!g||g.id!==id){g={id,nm,E:[]};G.push(g)}g.E.push(e)});
   if(!G.length)out.push('<h3>Nada marcado</h3><p class="sub">Nenhum evento com esses filtros nos próximos meses.</p>');
   G.forEach(g=>out.push('<h3>'+g.nm+' <small class="agmn">'+g.E.length+(g.E.length>1?' eventos':' evento')+'</small></h3><ul class="agl agml">'+g.E.map((e,i)=>agmLinha(e,i===0||g.E[i-1].t!==e.t)).join("")+'</ul>'));
-  out.push('<h3>Fontes</h3><p class="sub" style="font-size:.84rem">Copom e Fed: calendários oficiais de reuniões (Banco Central e Federal Reserve); a ata do Copom sai na manhã do 4º dia útil depois da decisão. IBGE: calendário oficial de divulgações'+(ibge===null?' (carregando…)':ibge&&!ibge.length?' (não respondeu agora; tente mais tarde)':'')+'. EUA: calendários do Bureau of Labor Statistics e do Bureau of Economic Analysis (8h30 de Nova York). Focus: Banco Central, às segundas (ou no 1º dia útil da semana). ANBIMA: projeções do IPCA no fim da tarde do dia do IPCA e do IPCA-15. B3: vencimentos do DI e do dólar futuro no 1º dia útil do mês. Proventos de ações e FIIs ficam na <button type="button" class="link" data-mkgo="ag">Agenda de proventos</button>, na Bolsa.</p>');
+  out.push('<h3>Fontes</h3><p class="sub" style="font-size:.84rem">Copom e Fed: calendários oficiais de reuniões (Banco Central e Federal Reserve); a ata do Copom sai na manhã do 4º dia útil depois da decisão. IBGE: calendário oficial de divulgações'+(ibge===null?' (carregando…)':ibge&&!ibge.length?' (não respondeu agora; tente mais tarde)':'')+'. EUA: calendários do Bureau of Labor Statistics e do Bureau of Economic Analysis (8h30 de Nova York). Focus: Banco Central, às segundas (ou no 1º dia útil da semana). ANBIMA: projeções do IPCA no fim da tarde do dia do IPCA e do IPCA-15. B3: vencimentos do DI e do dólar futuro no 1º dia útil do mês e das opções sobre ações na 3ª sexta-feira do mês (no dia útil anterior, se não houver pregão). Proventos de ações e FIIs ficam na <button type="button" class="link" data-mkgo="ag">Agenda de proventos</button>, na Bolsa.</p>');
   return out}
 /* proventos (data com ou pagamento) dos ativos favoritos nas próximas duas semanas */
 function agmProvHtml(){const fav=new Set((typeof FV!=="undefined"?FV.l:[]).map(x=>x.k).filter(k=>/^a:/.test(k)).map(k=>k.slice(2)));if(!fav.size)return "";

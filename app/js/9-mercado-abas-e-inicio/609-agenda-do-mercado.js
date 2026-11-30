@@ -1,7 +1,7 @@
 /* ---------- Mercado › Agenda: tudo o que tem data, num lugar só
    Copom (decisão e ata) e Fed pelos calendários oficiais; IBGE pelo calendário de divulgações (lido direto do IBGE);
    EUA pelos calendários do BLS e do BEA; Focus às segundas (Banco Central); projeções do IPCA da ANBIMA no dia do IPCA
-   e do IPCA-15; vencimentos do DI e do dólar futuro na B3 (1º dia útil do mês). No Resumo fica só o que vem nos próximos dias. */
+   e do IPCA-15; vencimentos do DI e do dólar futuro na B3 (1º dia útil do mês) e das opções sobre ações (3ª sexta-feira do mês). No Resumo fica só o que vem nos próximos dias. */
 const AGM={f:{pais:"",tema:""}};
 const AGM_DIAS=90,AGM_SEM=["dom","seg","ter","qua","qui","sex","sáb"];
 function agmHoje(){try{return new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"})}catch(e){return new Date().toISOString().slice(0,10)}}
@@ -20,6 +20,9 @@ function agmEventos(dias){
   for(let t=t0-6*DAY;t<=lim;t+=DAY){const dw=new Date(t).getUTCDay();if(dw!==1)continue;let u=t;while(!isBiz(u))u+=DAY;add(u,{tit:"Boletim Focus",det:"de manhã · expectativas do mercado para Selic, IPCA, PIB e câmbio",pais:"BR",tema:"inflacao",imp:1,fonte:"Banco Central"})}
   // vencimentos na B3: DI futuro e dólar futuro vencem no 1º dia útil de cada mês
   for(let k=0;k<4;k++){const m=new Date(t0);let t=Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+k,1);while(!isBiz(t))t+=DAY;add(t,{tit:"Vencimento do DI futuro e do dólar futuro",pais:"BR",tema:"mercado",imp:1,fonte:"B3"})}
+  // opções sobre ações (vencimento mensal): 3ª sexta-feira do mês; sem pregão nesse dia, o dia útil anterior (regra da B3 desde maio/2021)
+  for(let k=0;k<4;k++){const m=new Date(t0);let t=Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+k,1);while(new Date(t).getUTCDay()!==5)t+=DAY;t+=14*DAY;while(!isBiz(t))t-=DAY;
+    add(t,{tit:"Vencimento das opções sobre ações",det:"vencimento mensal: último dia de negociação e exercício automático depois do fechamento",pais:"BR",tema:"mercado",imp:1,fonte:"B3"})}
   // IBGE e, no dia do IPCA e do IPCA-15, a nova projeção da ANBIMA
   const IB=typeof ibgeCalItens==="function"?ibgeCalItens():[];
   (IB||[]).forEach(x=>{const ipca=/^IPCA\b|IPCA-15|IPCA - 15|Índice Nacional de Preços ao Consumidor Amplo/i.test(x.tit),tema=/IPCA|INPC|IPP|Preços/i.test(x.tit)?"inflacao":/PNAD|Desocupa/i.test(x.tit)?"emprego":"atividade";
@@ -51,7 +54,7 @@ function agmTela(){
   const out=[h],G=[];L.forEach(e=>{const [id,nm]=agmGrupo(e.t,t0);let g=G[G.length-1];if(!g||g.id!==id){g={id,nm,E:[]};G.push(g)}g.E.push(e)});
   if(!G.length)out.push('<h3>Nada marcado</h3><p class="sub">Nenhum evento com esses filtros nos próximos meses.</p>');
   G.forEach(g=>out.push('<h3>'+g.nm+' <small class="agmn">'+g.E.length+(g.E.length>1?' eventos':' evento')+'</small></h3><ul class="agl agml">'+g.E.map((e,i)=>agmLinha(e,i===0||g.E[i-1].t!==e.t)).join("")+'</ul>'));
-  out.push('<h3>Fontes</h3><p class="sub" style="font-size:.84rem">Copom e Fed: calendários oficiais de reuniões (Banco Central e Federal Reserve); a ata do Copom sai na manhã do 4º dia útil depois da decisão. IBGE: calendário oficial de divulgações'+(ibge===null?' (carregando…)':ibge&&!ibge.length?' (não respondeu agora; tente mais tarde)':'')+'. EUA: calendários do Bureau of Labor Statistics e do Bureau of Economic Analysis (8h30 de Nova York). Focus: Banco Central, às segundas (ou no 1º dia útil da semana). ANBIMA: projeções do IPCA no fim da tarde do dia do IPCA e do IPCA-15. B3: vencimentos do DI e do dólar futuro no 1º dia útil do mês. Proventos de ações e FIIs ficam na <button type="button" class="link" data-mkgo="ag">Agenda de proventos</button>, na Bolsa.</p>');
+  out.push('<h3>Fontes</h3><p class="sub" style="font-size:.84rem">Copom e Fed: calendários oficiais de reuniões (Banco Central e Federal Reserve); a ata do Copom sai na manhã do 4º dia útil depois da decisão. IBGE: calendário oficial de divulgações'+(ibge===null?' (carregando…)':ibge&&!ibge.length?' (não respondeu agora; tente mais tarde)':'')+'. EUA: calendários do Bureau of Labor Statistics e do Bureau of Economic Analysis (8h30 de Nova York). Focus: Banco Central, às segundas (ou no 1º dia útil da semana). ANBIMA: projeções do IPCA no fim da tarde do dia do IPCA e do IPCA-15. B3: vencimentos do DI e do dólar futuro no 1º dia útil do mês e das opções sobre ações na 3ª sexta-feira do mês (no dia útil anterior, se não houver pregão). Proventos de ações e FIIs ficam na <button type="button" class="link" data-mkgo="ag">Agenda de proventos</button>, na Bolsa.</p>');
   return out}
 /* proventos (data com ou pagamento) dos ativos favoritos nas próximas duas semanas */
 function agmProvHtml(){const fav=new Set((typeof FV!=="undefined"?FV.l:[]).map(x=>x.k).filter(k=>/^a:/.test(k)).map(k=>k.slice(2)));if(!fav.size)return "";
