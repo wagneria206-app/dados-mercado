@@ -1,5 +1,6 @@
 /* ---------- saúde das fontes no cabeçalho: um ícone com a cor da situação (verde, amarelo, vermelho) que abre o painel completo */
 function sdStatus(){const D=SD.d;if(!D)return SD.err?{c:"ruim",t:"Não deu para ler a saúde das fontes"}:{c:"",t:"Saúde das fontes: carregando…"};
+  const pa=sdParado();if(pa)return {c:"ruim",t:"Dados sem atualização desde "+sdQuando(new Date(pa.t).toISOString())+": o servidor de coleta pode estar parado"};
   const rFal=(D.robos||[]).filter(r=>r.ultimo&&!r.ultimo.ok),ruins=(D.fontes||[]).filter(f=>!f.ok);
   if(rFal.length)return {c:"ruim",t:"Saúde das fontes: "+rFal.length+(rFal.length>1?" robôs":" robô")+" com falha na última execução"+(ruins.length?" e "+ruins.length+(ruins.length>1?" fontes":" fonte")+" com problema":"")};
   if(ruins.length)return {c:"aviso",t:"Saúde das fontes: "+ruins.length+(ruins.length>1?" fontes":" fonte")+" com problema"};
