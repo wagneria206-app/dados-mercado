@@ -13,6 +13,7 @@ Uso: python scripts/opcoes.py <entrada> <saída>
 """
 import datetime as dt
 import math
+import time
 import os
 import sys
 
@@ -60,30 +61,12 @@ def tipo_opcao(x):
     return None
 
 
-def principal():
-    ent, sai = sys.argv[1], sys.argv[2]
-    os.makedirs(sai, exist_ok=True)
-    velho = FU.ler_json(os.path.join(ent, "opcoes.json"), {}) or {}
-    H = velho.get("t") or {}
-    diag, dia = {}, None
-    d = dt.date.today()
-    for _ in range(7):
-        d -= dt.timedelta(days=1)
-        if d.weekday() >= 5:
-            continue
-        try:
-            cad = AT.b3_arquivo("InstrumentsConsolidatedFile", d.isoformat())
-            neg = AT.b3_arquivo("TradeInformationConsolidatedFile", d.isoformat()) if cad else None
-        except Exception as e:  # noqa: BLE001
-            diag[d.isoformat()] = str(e)[:150]
-            continue
-        if cad and neg:
-            dia = d
-            break
-    if not dia:
-        raise SystemExit("arquivos da B3 não encontrados nos últimos dias: " + str(diag)[:300])
-    diag["campos_cadastro"] = sorted(cad[0].keys())
-    diag["campos_negocios"] = sorted(neg[0].keys())
+JANELA = 20          # pregões para trás que o robô completa (cobre o servidor parado por algumas semanas)
+LIMITE_S = 40 * 60   # tempo máximo por execução; o que faltar fica para a próxima
+
+
+def calcular_dia(dia, cad, neg, H):
+    """Grava em H o registro de cada ação com opções negociadas no pregão `dia`; devolve quantas ações."""
     N = {x.get("TckrSymb", "").strip(): x for x in neg}
     preco = {t: AT.num_b3(x.get("LastPric")) or AT.num_b3(x.get("TradAvrgPric")) for t, x in N.items()}
     # ativo objeto pelo código-raiz (Asst), quando o cadastro não traz o código da ação: a ação mais negociada da raiz
@@ -112,7 +95,7 @@ def principal():
         if not p or vol <= 0:
             continue
         por.setdefault(obj, []).append((tp, k, venc, p, vol))
-    hoje = dia.isoformat()
+    iso = dia.isoformat()
     n = 0
     for obj, L in por.items():
         s = preco.get(obj)
@@ -133,17 +116,62 @@ def principal():
                         ivc = iv
                     else:
                         ivp = iv
-        reg = [hoje, round(ivc * 100, 1) if ivc else None, round(ivp * 100, 1) if ivp else None, round(vp / vc, 2) if vc else None, round(vc + vp)]
-        H[obj] = [x for x in (H.get(obj) or []) if x[0] != hoje] + [reg]
-        H[obj] = sorted(H[obj])[-HIST:]
+        reg = [iso, round(ivc * 100, 1) if ivc else None, round(ivp * 100, 1) if ivp else None, round(vp / vc, 2) if vc else None, round(vc + vp)]
+        H[obj] = sorted([x for x in (H.get(obj) or []) if x[0] != iso] + [reg])[-HIST:]
         n += 1
-    out = {"geradoEm": dt.datetime.now().isoformat(timespec="seconds"), "dt": hoje,
+    return n
+
+
+def principal():
+    ent, sai = sys.argv[1], sys.argv[2]
+    os.makedirs(sai, exist_ok=True)
+    velho = FU.ler_json(os.path.join(ent, "opcoes.json"), {}) or {}
+    H = velho.get("t") or {}
+    feitos = set(velho.get("dias") or []) | {x[0] for L in H.values() for x in L}
+    vazios = dict(velho.get("vazios") or {})   # dia sem arquivo (feriado): tenta no máximo 2 vezes
+    diag, novos, campos = {}, [], None
+    fim = time.time() + LIMITE_S
+    d, pregoes = dt.date.today(), []
+    while len(pregoes) < JANELA:
+        d -= dt.timedelta(days=1)
+        if d.weekday() < 5:
+            pregoes.append(d)
+    for dia in sorted(pregoes):   # do mais antigo para o mais recente
+        iso = dia.isoformat()
+        if iso in feitos or vazios.get(iso, 0) >= 2:
+            continue
+        if time.time() > fim:
+            diag[iso] = "fica para a próxima execução (limite de tempo)"
+            continue
+        try:
+            cad = AT.b3_arquivo("InstrumentsConsolidatedFile", iso)
+            neg = AT.b3_arquivo("TradeInformationConsolidatedFile", iso) if cad else None
+        except Exception as e:  # noqa: BLE001
+            diag[iso] = str(e)[:150]
+            continue
+        if not (cad and neg):
+            vazios[iso] = vazios.get(iso, 0) + 1
+            diag[iso] = "sem arquivo"
+            continue
+        campos = campos or {"campos_cadastro": sorted(cad[0].keys()), "campos_negocios": sorted(neg[0].keys())}
+        diag[iso] = {"acoes_com_opcoes": calcular_dia(dia, cad, neg, H)}
+        feitos.add(iso)
+        novos.append(iso)
+        del cad, neg
+    if not H:
+        raise SystemExit("arquivos da B3 não encontrados nos últimos dias: " + str(diag)[:300])
+    corte = (dt.date.today() - dt.timedelta(days=60)).isoformat()
+    dias = sorted(x for x in feitos if x)[-HIST:]
+    ult = max((L[-1][0] for L in H.values() if L), default=None)
+    out = {"geradoEm": dt.datetime.now().isoformat(timespec="seconds"), "dt": ult, "dias": dias,
+           "vazios": {k: v for k, v in vazios.items() if k >= corte},
            "cols": ["data", "vol_implicita_call", "vol_implicita_put", "puts_sobre_calls", "volume_opcoes"], "t": H,
            "fonte": "B3: cadastro de instrumentos e negócios do dia (opções de ações); volatilidade implícita pelo modelo de Black-Scholes"}
     FU.gravar(os.path.join(sai, "opcoes.json"), out)
-    FU.gravar(os.path.join(sai, "estado.json"), {"geradoEm": out["geradoEm"], "dia": hoje, "acoes_com_opcoes": n, "diag": diag})
-    print("opções:", n, "ações com opções negociadas em", hoje)
-
+    FU.gravar(os.path.join(sai, "estado.json"), {"geradoEm": out["geradoEm"], "dia": ult, "novos": novos,
+                                                 "acoes_com_opcoes": sum(1 for L in H.values() if L and L[-1][0] == ult),
+                                                 "diag": {**diag, **(campos or {})}})
+    print("opções: dias novos", novos, "; último pregão", ult)
 
 if __name__ == "__main__":
     principal()
