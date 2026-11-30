@@ -205,14 +205,15 @@ Lista refeita pela montagem (`python app/build.py`) a cada mudança.
 
 **`js/9-mercado-abas-e-inicio/`** — Mercado: abas Juros, Crédito, Inflação, Índices e Dólar; dados dos robôs; busca, ajustes e apresentação; inicialização
 
-- `591-oportunidades.js` (17 KB)
+- `589-oportunidades-do-dia.js` (22 KB)
+- `591-oportunidades.js` (15 KB)
 - `592-fatos-e-trimestres.js` (7 KB)
 - `593-veredito-do-comparador.js` (3 KB)
 - `594-placar-dos-sinais.js` (4 KB)
 - `596-diversificacao-e-simulador.js` (13 KB)
 - `597-parecer-wf.js` (11 KB)
 - `598-pergunte-ao-wf.js` (10 KB)
-- `599-parecer-do-titulo.js` (5 KB)
+- `599-parecer-do-titulo.js` (6 KB)
 - `601-mercado-fora-do-padrao.js` (5 KB)
 - `602-cerebro.js` (30 KB)
 - `603-cerebro-fundos-credito-carteira.js` (10 KB)
@@ -224,7 +225,7 @@ Lista refeita pela montagem (`python app/build.py`) a cada mudança.
 - `609-agenda-do-mercado.js` (11 KB)
 - `610-dolar-futuro-b3-e-dolar.js` — Dólar futuro (B3) e dólar justo (17 KB)
 - `611-resumo-da-semana.js` — Mercado › Semana: o que mudou nos últimos 5 pregões, leitura automática, destaques da Bolsa e agenda da próxima semana (com PDF) (10 KB)
-- `612-saude-dos-emissores.js` — Mercado › Crédito: saúde financeira dos emissores de debêntures (balanços na CVM) (8 KB)
+- `612-saude-dos-emissores.js` — Mercado › Crédito: saúde financeira dos emissores de debêntures (balanços na CVM) (11 KB)
 - `613-saude-dos-bancos.js` (8 KB)
 - `614-radar.js` (12 KB)
 - `615-dolar-ptax-do-banco-central.js` — Dólar: PTAX do Banco Central (16 KB)

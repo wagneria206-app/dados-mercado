@@ -44,19 +44,23 @@ def sem_acento(s):
 
 
 def cadastro():
-    """{nome normalizado: cnpj} das companhias abertas (ativas primeiro)."""
+    """({nome normalizado: cnpj}, {cnpj: setor de atividade}) das companhias abertas (ativas primeiro).
+    O setor (SETOR_ATIV do cadastro da CVM) serve para comparar cada emissor com os pares do mesmo setor."""
     r = FU.baixar(URL_CAD, timeout=(15, 300))
-    out, sit = {}, {}
+    out, sit, setor = {}, {}, {}
     for L in FU.ler_csv(io.BytesIO(r.content)):
         cnpj = re.sub(r"\D", "", L.get("CNPJ_CIA", ""))
         if len(cnpj) != 14:
             continue
+        st = (L.get("SETOR_ATIV") or "").strip()
+        if st and (cnpj not in setor or (L.get("SIT") or "").upper().startswith("ATIV")):
+            setor[cnpj] = st
         ativa = (L.get("SIT") or "").upper().startswith("ATIV")
         for campo in ("DENOM_SOCIAL", "DENOM_COMERC"):
             k = nome_chave(L.get(campo))
             if k and (k not in out or (ativa and not sit.get(k))):
                 out[k], sit[k] = cnpj, ativa
-    return out
+    return out, setor
 
 
 def emissores(site):
@@ -136,7 +140,7 @@ def principal():
     sai, site = sys.argv[2], sys.argv[3]   # a entrada (sys.argv[1]) não é usada
     os.makedirs(sai, exist_ok=True)
     E = emissores(site)
-    cad = cadastro()
+    cad, setores = cadastro()
     alvo, achou, falta = {}, {}, []
     for nome, e in E.items():
         cods = e["cods"]
@@ -146,7 +150,7 @@ def principal():
             alvo[cnpj] = True
         else:
             falta.append(nome)
-    out = {cnpj: dict(v, a={}, q={}) for cnpj, v in achou.items()}
+    out = {cnpj: dict(v, a={}, q={}, s=setores.get(cnpj, "")) for cnpj, v in achou.items()}
     diag = {}
     for ano in range(HOJE.year - ANOS, HOJE.year):
         try:
