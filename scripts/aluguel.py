@@ -17,6 +17,7 @@ import ativos as AT  # noqa: E402  (b3_arquivo, num_b3)
 import fundos as FU  # noqa: E402  (gravar, ler_json)
 
 HIST = 250
+JANELA = 20   # pregões para trás que o robô completa (cobre o servidor parado por algumas semanas)
 
 
 def dias_uteis_recentes(n):
@@ -35,7 +36,7 @@ def principal():
     T = velho.get("t") or {}
     feitos = set(velho.get("dias") or [])
     novos, diag = [], {}
-    for d in sorted(dias_uteis_recentes(7)):
+    for d in sorted(dias_uteis_recentes(JANELA)):
         iso = d.isoformat()
         if iso in feitos:
             continue
