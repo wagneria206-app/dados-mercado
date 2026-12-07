@@ -67,7 +67,7 @@ function spOtimHtml(c,it,R){
 let SP_CMP=null;
 function spCmpCartsHtml(){
   const n=SP.carts.filter(x=>!SP.fcli||(SP.fcli==="__sem"?!x.cli:x.cli===SP.fcli)).length;if(n<2)return "";
-  return '<section class="panel" data-reltit="Comparação entre as carteiras"><h3>Comparar carteiras</h3><p class="sub">'+(SP.fcli&&SP.fcli!=="__sem"?'As carteiras do cliente '+esc(SP.fcli):'Todas as carteiras salvas')+', no período em comum.</p><div id="spCmpBox">'+(SP_CMP||'<button type="button" class="btn sec" data-spcmp="1">Comparar as '+n+' carteiras</button>')+'</div></section>';
+  return '<section class="panel" data-reltit="Comparação entre as carteiras"><h3>Comparar carteiras</h3><p class="sub">'+(SP.fcli&&SP.fcli!=="__sem"?'As carteiras do cliente '+esc(SP.fcli):'Todas as carteiras salvas')+', no período em comum: rentabilidade por janela, indicadores de risco, risco × retorno, consistência, correlação e tabela mês a mês.</p><div id="spCmpBox">'+(SP_CMP||'<button type="button" class="btn sec" data-spcmp="1">Comparar as '+n+' carteiras</button>')+'</div></section>';
 }
 async function spCmpCarts(){
   const box=$("spCmpBox");if(!box)return;box.innerHTML='<p class="sub">Calculando…</p>';
@@ -76,11 +76,7 @@ async function spCmpCarts(){
   const first=r=>Math.max(...r.D.map(x=>Math.min(...x.m.keys())));const k0=Math.max(...res.map(first));
   const out=res.map(r=>Object.assign(r,{R:spSim(Object.assign({},r.c,{ini:mname2(k0),fim:"",aporte:0,base:"m",ir:0}),r.it,r.D)}));
   const ok=out.filter(r=>!r.R.erro);if(ok.length<2){box.innerHTML='<p class="sub">Não há período em comum entre as carteiras.</p>';return}const last=Math.min(...ok.map(r=>r.R.last));
-  let h=fnUse(FN,()=>{const S=ok.map((r,j)=>({lab:r.c.nome,col:CMP_COLS[j%CMP_COLS.length],w:2,pts:r.R.pts.filter(p=>p.k<=last).map(p=>[p.t,(p.idx-1)*100])}));
-    let x=fnChart(S,{fmt:"pct",zero:true,months:true,aria:"Carteiras"});
-    x+='<div class="tablewrap" style="max-height:none"><table class="ctab"><thead><tr><th style="text-align:left">Carteira</th><th>Retorno</th><th>% do CDI</th><th>Ao ano</th><th>Volatilidade</th><th>Sharpe</th><th>Perda máxima</th><th class="c-ph">Meses acima do CDI</th></tr></thead><tbody>';
-    ok.forEach((r,j)=>{const rr=r.R.rets.filter(q=>q.k<=last),idx=rr.reduce((a,q)=>a*(1+q.r),1),s=spStats(r.R,rr,idx);x+='<tr><td style="text-align:left"><i class="fndot" style="background:'+CMP_COLS[j%CMP_COLS.length]+'"></i>'+esc(r.c.nome)+'</td><td><b>'+fnPct(s.tot)+'</b></td><td>'+(s.pcdi!=null?fx(s.pcdi,0)+'%':'—')+'</td><td>'+fnPctT(s.ann)+'</td><td>'+fx(s.vol,2)+'%</td><td>'+(s.sharpe!=null?fx(s.sharpe,2):'—')+'</td><td>'+fnPct(s.dd)+'</td><td class="c-ph">'+(s.acima!=null?fx(s.acima,0)+'%':'—')+'</td></tr>'});
-    return x+'</tbody></table></div><p class="sub" style="font-size:.8rem">De '+mname(ok[0].R.k0)+' a '+mname(last)+', base mensal, sem aportes e sem IR.</p>'});
+  SPC.d={ok,last};SPC.sel=Math.min(SPC.sel,ok.length-1);const h=spcHtml();
   SP_CMP=h;box.innerHTML=h;
 }
 const mname2=k=>Math.floor((k+1)/12)+"-"+String((k+1)%12+1).padStart(2,"0");
