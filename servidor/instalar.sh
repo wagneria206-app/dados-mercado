@@ -43,6 +43,15 @@ cf_chave(){ local i cid tok
     [ "$i" -lt 3 ] && echo "Tente de novo ($i de 3)."
   done
   unset tok; aviso "chave não conferida: a publicação fica desligada; rode  sudo bash instalar.sh --cloudflare  para tentar de novo"; return 1; }
+# Espera pela rede no início: por padrão o Ubuntu espera TODAS as placas (inclusive o Wi-Fi, que fica desligado) e
+# acusa falha depois de 2 minutos. Basta uma placa com endereço (o cabo).
+espera_rede(){ local d=/etc/systemd/system/systemd-networkd-wait-online.service.d b
+  b=$(command -v systemd-networkd-wait-online 2>/dev/null || ls /usr/lib/systemd/systemd-networkd-wait-online /lib/systemd/systemd-networkd-wait-online 2>/dev/null | head -1)
+  [ -n "$b" ] || return 0
+  mkdir -p $d; printf '[Service]\nExecStart=\nExecStart=%s --any --timeout=60\n' "$b" > $d/wf.conf
+  systemctl daemon-reload; systemctl reset-failed systemd-networkd-wait-online.service 2>/dev/null || true; }
+# só ajustar a espera pela rede:  sudo bash instalar.sh --rede
+if [ "${1:-}" = "--rede" ]; then [ "$(id -u)" = 0 ] || { echo "rode com sudo"; exit 1; }; espera_rede; ok "espera pela rede ajustada (basta o cabo)"; exit 0; fi
 # só trocar a chave:  sudo bash instalar.sh --cloudflare  (não refaz o resto da instalação)
 if [ "${1:-}" = "--cloudflare" ]; then
   [ "$(id -u)" = 0 ] || { echo "rode com sudo"; exit 1; }
@@ -151,6 +160,7 @@ chown -R root:wf $WF/node; chmod -R g-w,o-rwx $WF/node
 ok "wrangler $($WF/node/node_modules/.bin/wrangler --version 2>/dev/null | tail -1) (só o administrador altera)"
 
 info "9/11 Rede: DNS criptografado e firewall"
+espera_rede
 dev=$(ip -4 route show default | awk '{print $5; exit}')
 LAN=$(python3 -c "import ipaddress,sys;print(ipaddress.ip_interface(sys.argv[1]).network)" "$(ip -4 -o addr show dev "$dev" | awk '{print $4; exit}')")
 case "$LAN" in 10.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*|192.168.*) ;; *) echo "Rede de casa não reconhecida ($LAN). Parei antes do firewall."; exit 1;; esac
