@@ -19,6 +19,38 @@ RAMOS_DADOS="site estado ativos fundos eua macro saude"
 ok()   { printf '\033[32m✔\033[0m %s\n' "$*"; }
 info() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 aviso(){ printf '\033[33m!\033[0m %s\n' "$*"; }
+
+# Chave da Cloudflare: pede o número da conta e o token e confere na própria Cloudflare antes de gravar
+# (token digitado errado é o erro mais comum). Até 3 tentativas. O token vai no cabeçalho por um arquivo
+# temporário, nunca na linha de comando.
+cf_testa(){ local h; h=$(mktemp); printf 'Authorization: Bearer %s\n' "$2" > "$h"
+  local r; r=$(curl -s --max-time 20 -H @"$h" "https://api.cloudflare.com/client/v4/accounts/$1/pages/projects/${WF_PROJETO:-wf-investimentos}" || true); rm -f "$h"
+  if printf '%s' "$r" | grep -q '"success": *true'; then return 0; fi
+  if printf '%s' "$r" | grep -q '"code": *9109\|"code": *1000[01]'; then echo "  a Cloudflare recusou o token: confira letra por letra (maiúsculas, minúsculas, hífen e sublinhado)"
+  elif printf '%s' "$r" | grep -q '"code": *8000007\|not found'; then echo "  token aceito, mas o projeto ${WF_PROJETO:-wf-investimentos} não foi encontrado nessa conta: confira o número da conta"
+  elif [ -z "$r" ]; then echo "  sem resposta da Cloudflare: confira a internet do servidor"
+  else echo "  a Cloudflare recusou: $(printf '%s' "$r" | grep -o '"message": *"[^"]*"' | head -1)"; fi
+  return 1; }
+cf_chave(){ local i cid tok
+  echo; echo "Chave da Cloudflare (crie seguindo o guia). O token não aparece na tela enquanto você digita."
+  for i in 1 2 3; do
+    read -r -p "Número da conta (Account ID): " cid; cid=$(printf '%s' "$cid" | tr -d '[:space:]')
+    read -r -s -p "Chave (API Token): " tok; echo; tok=$(printf '%s' "$tok" | tr -d '[:space:]')
+    [ -n "$cid" ] && [ -n "$tok" ] || { aviso "em branco: a publicação fica desligada por enquanto"; return 1; }
+    if cf_testa "$cid" "$tok"; then
+      umask 077; printf 'CLOUDFLARE_ACCOUNT_ID=%s\nCLOUDFLARE_API_TOKEN=%s\n' "$cid" "$tok" > $ETC/cloudflare.env; umask 022; unset tok
+      ok "chave da Cloudflare conferida e guardada"; return 0; fi
+    [ "$i" -lt 3 ] && echo "Tente de novo ($i de 3)."
+  done
+  unset tok; aviso "chave não conferida: a publicação fica desligada; rode  sudo bash instalar.sh --cloudflare  para tentar de novo"; return 1; }
+# só trocar a chave:  sudo bash instalar.sh --cloudflare  (não refaz o resto da instalação)
+if [ "${1:-}" = "--cloudflare" ]; then
+  [ "$(id -u)" = 0 ] || { echo "rode com sudo"; exit 1; }
+  mkdir -p $ETC; rm -f $ETC/cloudflare.env
+  if cf_chave; then chmod 600 $ETC/cloudflare.env; systemctl enable --now wf-publicar.timer >/dev/null 2>&1 || true
+    echo "Para publicar agora:  sudo systemctl start wf-publicar"; exit 0; fi
+  exit 1
+fi
 [ "$(id -u)" = 0 ] || { echo "Rode com sudo: sudo bash instalar.sh"; exit 1; }
 ADMIN=${SUDO_USER:-}
 [ -n "$ADMIN" ] && [ "$ADMIN" != root ] || { echo "Rode com sudo a partir do seu usuário (não como root direto)."; exit 1; }
@@ -186,15 +218,7 @@ if [ ! -s $ETC/app.env ]; then
   case "$h" in v1:*) printf 'WF_SENHA=%s\n' "$h" > $ETC/app.env ;; *) aviso "código da senha inválido: rode o instalador de novo" ;; esac
 fi
 [ -f $ETC/app.env ] && chmod 600 $ETC/app.env
-if [ ! -s $ETC/cloudflare.env ]; then
-  echo; echo "Chave da Cloudflare (crie seguindo o guia). Ela não aparece na tela enquanto você cola."
-  read -r -p "Número da conta (Account ID): " cid
-  read -r -s -p "Chave (API Token): " tok; echo
-  if [ -n "$cid" ] && [ -n "$tok" ]; then
-    umask 077; printf 'CLOUDFLARE_ACCOUNT_ID=%s\nCLOUDFLARE_API_TOKEN=%s\n' "$cid" "$tok" > $ETC/cloudflare.env; umask 022
-  fi
-  unset tok
-fi
+if [ ! -s $ETC/cloudflare.env ]; then cf_chave || true; fi
 if [ -s $ETC/cloudflare.env ]; then chmod 600 $ETC/cloudflare.env; systemctl enable --now wf-publicar.timer >/dev/null 2>&1; ok "publicação automática ligada"
 else aviso "sem a chave da Cloudflare, a publicação fica desligada; rode o instalador de novo quando tiver a chave"; fi
 if [ ! -s $ETC/restic.senha ]; then
