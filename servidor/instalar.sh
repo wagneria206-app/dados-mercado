@@ -52,6 +52,8 @@ espera_rede(){ local d=/etc/systemd/system/systemd-networkd-wait-online.service.
   systemctl daemon-reload; systemctl reset-failed systemd-networkd-wait-online.service 2>/dev/null || true; }
 # só ajustar a espera pela rede:  sudo bash instalar.sh --rede
 if [ "${1:-}" = "--rede" ]; then [ "$(id -u)" = 0 ] || { echo "rode com sudo"; exit 1; }; espera_rede; ok "espera pela rede ajustada (basta o cabo)"; exit 0; fi
+# trocar só a senha de acesso ao site:  sudo bash instalar.sh --senha
+if [ "${1:-}" = "--senha" ]; then exec bash "$(dirname "$0")/senha-do-app.sh"; fi
 # só trocar a chave:  sudo bash instalar.sh --cloudflare  (não refaz o resto da instalação)
 if [ "${1:-}" = "--cloudflare" ]; then
   [ "$(id -u)" = 0 ] || { echo "rode com sudo"; exit 1; }
