@@ -166,12 +166,15 @@ def brasil():
         a, b = var.split(",")
         out[nome + "_mm"], out[nome + "_aa"] = d.get(a, []), d.get(b, [])
     for nome, cod in (("ipca", 433), ("ibcbr", 24364), ("ibcbr_ns", 24363), ("dbgg", 13762), ("dlsp", 4513), ("nfsp_prim", 5793),
-                      ("nfsp_nom", 5727), ("concessoes", 20631), ("inad", 21082), ("inad_pf", 21084), ("inad_pj", 21083)):
+                      ("nfsp_nom", 5727), ("concessoes", 20631), ("inad", 21082), ("inad_pf", 21084), ("inad_pj", 21083),
+                      # ciclo de crédito das famílias e condições de crédito (SGS)
+                      ("endiv", 29037), ("compr", 29034), ("spread_cred", 20786), ("cred_pib", 20622), ("juros_cred", 20714)):
         try:
             out[nome] = sgs(cod)
         except Exception as e:  # noqa: BLE001
             DIAG[f"sgs_{cod}"] = str(e)[:200]
-    out["fonte"] = "IBGE (SIDRA: Contas Nacionais, PNAD Contínua, PIM-PF, PMC e PMS) e Banco Central (SGS: IBC-Br, fiscal e crédito)"
+    out["fonte"] = ("IBGE (SIDRA: Contas Nacionais, PNAD Contínua, PIM-PF, PMC e PMS) e Banco Central "
+                    "(SGS: IBC-Br, fiscal, crédito, endividamento e comprometimento de renda das famílias)")
     return out
 
 
