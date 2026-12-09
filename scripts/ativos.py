@@ -1087,11 +1087,12 @@ def documentos(ent, sai, emp, fca):
 
 URL_B3_ARQ = "https://arquivos.b3.com.br/api/download"
 _B3S = None
+B3_MOTIVO = ""   # por que o último arquivo não veio (diagnóstico dos robôs): HTTP e se o redirectUrl veio vazio/sem token
 
 
 def b3_arquivo(nome, dia, timeout=(10, 120)):
     """Arquivo diário oficial da B3 (InstrumentsConsolidatedFile, TradeInformationConsolidatedFile): linhas como dicionários."""
-    global _B3S
+    global _B3S, B3_MOTIVO
     if _B3S is None:
         _B3S = requests.Session()
         _B3S.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Accept": "application/json, text/plain, */*",
@@ -1102,10 +1103,13 @@ def b3_arquivo(nome, dia, timeout=(10, 120)):
             pass
     r = _B3S.get(URL_B3_ARQ + "/requestname", params={"fileName": nome, "date": dia}, timeout=timeout)
     if "json" not in r.headers.get("Content-Type", "").lower():
+        B3_MOTIVO = f"requestname HTTP {r.status_code} (resposta não JSON)"
         raise RuntimeError(f"resposta não JSON ({r.status_code})")
     url = (r.json() or {}).get("redirectUrl") or ""
     if "token=" not in url:
+        B3_MOTIVO = f"requestname HTTP {r.status_code}, redirectUrl {'vazio' if not url else 'sem token'}"
         return None
+    B3_MOTIVO = ""
     c = _B3S.get(URL_B3_ARQ, params={"token": url.split("token=")[-1]}, timeout=timeout).content or b""
     linhas = c.decode("latin-1").splitlines()
     try:
