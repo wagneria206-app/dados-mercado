@@ -67,7 +67,14 @@ def principal():
         T[t] = sorted({x[0]: x for x in T[t]}.values())[-HIST:]
     dias = sorted(feitos)[-HIST:]
     if not T:
-        raise SystemExit("nenhuma posição de aluguel lida: " + json.dumps(diag)[:500])
+        # Nenhuma posição lida nesta execução (lacuna da B3 ou arquivos ainda não publicados). NÃO derruba o
+        # serviço: registra o diagnóstico completo e tenta de novo na próxima execução; o robô se recompõe sozinho
+        # quando a B3 voltar a servir os arquivos do dia.
+        FU.gravar(os.path.join(sai, "estado.json"),
+                  {"geradoEm": dt.datetime.now().isoformat(timespec="seconds"), "novos": [], "ativos": 0,
+                   "aviso": "sem posições de aluguel nesta execução", "diag": diag})
+        print("aluguel: sem posições nesta execução; diag:", diag)
+        return
     out = {"geradoEm": dt.datetime.now().isoformat(timespec="seconds"), "dt": dias[-1] if dias else None, "dias": dias,
            "cols": ["data", "quantidade", "valor"], "t": T,
            "fonte": "B3: posições em aberto de empréstimo de ativos (LendingOpenPositionFile)"}
