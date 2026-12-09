@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-T0aOBfljLkIRtb1Yd3ZQ5Bcs3T35C2tMW0vHn1y13e8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+2QzM7t5qIPZDKxfxnDnLdpkmXm84VNmY+MmSHuS7kY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8246,10 +8246,20 @@ function mcCredHtml(B){
   if(!B||!B.inad)return "";const L=mcLast,k=[],c=B.concessoes||[];
   if(c.length>24){const s12=i=>c.slice(i-11,i+1).reduce((a,p)=>a+p[1],0),n=c.length-1;k.push(mcKp("Concessões de crédito · "+mcMes(c[n][0]),fnMoney(c[n][1]*1e6),'12 meses: '+fnMoney(s12(n)*1e6)+' · '+mcSig((s12(n)/s12(n-12)-1)*100,1)+' sobre os 12 meses anteriores'))}
   [["inad","Inadimplência total"],["inad_pf","Pessoas físicas"],["inad_pj","Empresas"]].forEach(([n,l])=>{const u=L(B[n]);if(u){const a=B[n].length>12?B[n][B[n].length-13][1]:null;k.push(mcKp(l+" · "+mcMes(u[0]),fx(u[1],2)+'%',a!=null?mcSig(u[1]-a,2," p.p.").replace('"pos"','"x"').replace('"neg"','"pos"').replace('"x"','"neg"')+' em 12 meses':''))}});
+  // sobe = pior (mais risco de crédito): inverte as cores da variação, como na inadimplência e na dívida
+  const pior=(v,d,u)=>mcSig(v,d,u).replace('"pos"','"x"').replace('"neg"','"pos"').replace('"x"','"neg"');
+  const en=L(B.endiv),co=L(B.compr),sp=L(B.spread_cred),ju=L(B.juros_cred),cp=L(B.cred_pib);
+  if(en){const a=B.endiv.length>12?B.endiv[B.endiv.length-13][1]:null;k.push(mcKp("Endividamento das famílias · "+mcMes(en[0]),fx(en[1],1)+'% da renda',(a!=null?pior(en[1]-a,1," p.p.")+' em 12 meses':'')+' · do SFN, acumulado de 12 meses'))}
+  if(co)k.push(mcKp("Comprometimento de renda · "+mcMes(co[0]),fx(co[1],1)+'%','com o serviço da dívida (dessazonalizado)'));
+  if(sp)k.push(mcKp("Spread bancário médio · "+mcMes(sp[0]),fx(sp[1],1)+' p.p.','juros do crédito menos o custo de captação'));
+  if(ju)k.push(mcKp("Juros médios do crédito · "+mcMes(ju[0]),fx(ju[1],1)+'% a.a.','taxa média das operações de crédito'));
+  if(cp)k.push(mcKp("Crédito / PIB · "+mcMes(cp[0]),fx(cp[1],1)+'%','saldo de crédito do sistema financeiro'));
   const m=S=>(S||[]).map(p=>[mcTm(p[0]),p[1]]);
-  return '<h3>Crédito</h3><p class="sub">Inadimplência subindo costuma anteceder spreads maiores no crédito privado (debêntures, CRI, CRA) e lucros menores dos bancos.</p><div class="fnkpis">'+k.join("")+'</div>'
-    +'<div class="label" style="margin-top:12px">Inadimplência (% da carteira com atraso acima de 90 dias)</div>'+fnChart([{lab:"Total",col:"#2563eb",w:2,pts:m(B.inad)},{lab:"Pessoas físicas",col:"#dc2626",w:1.8,pts:m(B.inad_pf)},{lab:"Empresas",col:"#16a34a",w:1.8,pts:m(B.inad_pj)}],{fmt:"pct",h:200,aria:"Inadimplência"})
-    +'<p class="sub" style="font-size:.8rem">Fonte: Banco Central (estatísticas de crédito do sistema financeiro).</p>';
+  let h='<h3>Crédito</h3><p class="sub">Inadimplência subindo costuma anteceder spreads maiores no crédito privado (debêntures, CRI, CRA) e lucros menores dos bancos. Endividamento e comprometimento de renda altos deixam as famílias mais sensíveis a juros — sinal de risco à frente no crédito a pessoas físicas.</p><div class="fnkpis">'+k.join("")+'</div>'
+    +'<div class="label" style="margin-top:12px">Inadimplência (% da carteira com atraso acima de 90 dias)</div>'+fnChart([{lab:"Total",col:"#2563eb",w:2,pts:m(B.inad)},{lab:"Pessoas físicas",col:"#dc2626",w:1.8,pts:m(B.inad_pf)},{lab:"Empresas",col:"#16a34a",w:1.8,pts:m(B.inad_pj)}],{fmt:"pct",h:200,aria:"Inadimplência"});
+  if(en&&co)h+='<div class="label" style="margin-top:12px">Famílias: endividamento e comprometimento de renda (% da renda)</div>'+fnChart([{lab:"Endividamento (saldo / renda 12 meses)",col:"#dc2626",w:2,pts:m(B.endiv)},{lab:"Comprometimento (serviço da dívida / renda)",col:"#f59e0b",w:2,pts:m(B.compr)}],{fmt:"pct",h:200,aria:"Endividamento das famílias"});
+  if(sp)h+='<div class="label" style="margin-top:12px">Spread bancário médio (pontos percentuais)</div>'+fnChart([{lab:"Spread médio do crédito",col:"#9333ea",w:2,pts:m(B.spread_cred)}],{fmt:"pct",h:180,aria:"Spread bancário"});
+  return h+'<p class="sub" style="font-size:.8rem">Fonte: Banco Central (estatísticas de crédito do sistema financeiro: inadimplência, concessões, endividamento e comprometimento de renda das famílias, spread e juros médios).</p>';
 }
 
 /* ---------- Ano a ano: juros e inflação que o mercado precifica para cada ano × Focus */
