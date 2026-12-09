@@ -1859,20 +1859,18 @@ URL_FIDC_DIR = "https://dados.cvm.gov.br/dados/FIDC/DOC/INF_MENSAL/DADOS/"
 URL_FIDC_ZIP = URL_FIDC_DIR + "inf_mensal_fidc_{}.zip"
 FIDC_MIN = 50   # abaixo disto o robô assume que o layout do arquivo mudou e não sobrescreve o dado bom
 
-# Pedaços de nome de coluna (minúsculo, sem acento, espaços -> _) que identificam cada campo no arquivo da CVM.
-# O layout do informe de FIDC muda com o tempo; casar por fragmento deixa o robô resiliente a renomeações.
+# Nomes EXATOS das colunas (minúsculo, sem acento) no informe mensal de FIDC da CVM, formato Resolução 175
+# (a partir de 2024, por classe de cotas). Cada campo vem de uma tabela: identidade em todas, patrimônio no tab_IV,
+# carteira/inadimplência/provisão no tab_I.
 FIDC_COLS = {
-    "cnpj":     ["cnpj_fundo", "cnpj_do_fundo", "cnpj_fundo_classe", "cnpj"],
-    "nome":     ["denom_social", "denominacao_social", "denom", "nome_do_fundo", "nome_fundo", "razao_social"],
-    "comptc":   ["dt_comptc", "data_competencia", "data_referencia", "competencia"],
-    "pl":       ["vl_patrim_liq", "patrim_liq_fundo", "patrim_liq", "patrimonio_liquido"],
-    "cotistas": ["num_cotst", "qt_cotst", "numero_cotistas", "quantidade_cotistas", "cotistas"],
-    "dc":       ["vl_direitos_cred", "direitos_creditorios_valor", "carteira_direitos_cred", "direitos_creditorios", "valor_carteira"],
-    "venc":     ["valor_vencidos_inadimpl", "direitos_cred_vencidos", "vencidos_inadimpl", "inadimpl", "atraso"],
-    "pdd":      ["provisao_reducao", "reducao_valor_recuperavel", "provisao", "pdd"],
-    "classe":   ["classe_serie", "tp_classe", "classe_cota", "classe", "tipo_cota", "serie_cota"],
-    "classe_pl":["vl_patrim_liq_classe", "patrim_liq_classe", "valor_classe"],
-    "rentab":   ["rentab_mes", "rentabilidade_mes", "variacao_cota", "rentabilidade"],
+    "cnpj":   ["cnpj_fundo_classe", "cnpj_classe", "cnpj_fundo"],
+    "nome":   ["denom_social"],
+    "comptc": ["dt_comptc"],
+    "pl":     ["tab_iv_a_vl_pl"],                 # patrimônio líquido (arquivo tab_IV)
+    "dc":     ["tab_i2_vl_carteira"],             # carteira de direitos creditórios (arquivo tab_I)
+    "inad_a": ["tab_i2a3_vl_cred_inad"],          # crédito inadimplente, aquisição com risco
+    "inad_b": ["tab_i2b3_vl_cred_inad"],          # crédito inadimplente, aquisição sem risco
+    "pdd":    ["tab_i2a11_vl_reducao_recup"],     # provisão (redução ao valor recuperável)
 }
 
 
@@ -1905,26 +1903,31 @@ def _fidc_baixar():
     return None, None
 
 
+def _fidc_col(nl, nomes):
+    """Acha a coluna pelo nome EXATO (normalizado) — os nomes do informe de FIDC são precisos, não fragmentos."""
+    rev = {v: k for k, v in nl.items()}
+    for n in nomes:
+        if n in rev:
+            return rev[n]
+    return None
+
+
 @fonte("cvm_fidc")
 def cvm_fidc():
-    """Informe mensal de FIDC da CVM: patrimônio, cotistas, inadimplência e subordinação de cada fundo de crédito.
-    Roda só quando há competência nova (o informe é mensal); casa as colunas por fragmento de nome e guarda em
-    data/diag/ as colunas de cada arquivo, para conferência e ajuste fino depois da primeira rodada no servidor."""
+    """Informe mensal de FIDC da CVM (formato Resolução 175, por classe de cotas): patrimônio, carteira de
+    direitos creditórios, inadimplência e provisão de cada FIDC. Roda só quando há competência nova. Como um
+    fundo pode ter várias classes, os valores são somados por CNPJ (visão do fundo). Fonte extra: nunca derruba
+    o robô — se o layout não bater, grava o diagnóstico das colunas e mantém o dado anterior."""
     atual = ler_json("fidc.json", {})
     chave, conteudo = _fidc_baixar()
     if conteudo is None:
-        # Fonte extra: nunca derruba o robô. Degrada com aviso e mantém o dado anterior.
         return {"aviso": "informe mensal de FIDC não encontrado na CVM", "fidcs": len(atual.get("fundos") or {})}
     comptc_arq = chave if len(chave) == 6 else None
     if comptc_arq and atual.get("competencia") == comptc_arq and os.environ.get("FIDC") != "1":
         return {"mantido": comptc_arq, "fidcs": len(atual.get("fundos") or {})}
 
-    fundos, classes, colunas = {}, {}, {}
-
-    def val(L, nl, campo):
-        c = _coluna(nl, FIDC_COLS[campo])
-        return L.get(c) if c else None
-
+    fundos, colunas = {}, {}
+    MONET = ("pl", "dc", "inad_a", "inad_b", "pdd")      # valores somados entre as classes do mesmo fundo
     with zipfile.ZipFile(io.BytesIO(conteudo)) as z:
         for nome in z.namelist():
             if not nome.lower().endswith(".csv"):
@@ -1932,64 +1935,53 @@ def cvm_fidc():
             with z.open(nome) as f:
                 rd = csv.DictReader(io.TextIOWrapper(f, encoding="latin-1"), delimiter=";")
                 cab = rd.fieldnames or []
-                colunas[nome] = cab[:60]
+                colunas[nome] = cab[:40]
                 nl = {c: norm(c).replace(" ", "_").replace("-", "_") for c in cab}
-                # Arquivo de cotas (tem coluna de classe e de patrimônio por classe): usado só para a subordinação.
-                # Nos demais arquivos leem-se os campos do fundo (patrimônio, cotistas, carteira) — nunca o patrimônio por classe,
-                # cujo nome ("..._classe") casaria com o fragmento "patrim_liq" e sobrescreveria o patrimônio do fundo.
-                eh_classe = _coluna(nl, FIDC_COLS["classe"]) is not None and _coluna(nl, FIDC_COLS["classe_pl"]) is not None
+                col = {k: _fidc_col(nl, FIDC_COLS[k]) for k in FIDC_COLS}
+                if not col["cnpj"] or not col["comptc"]:
+                    continue
                 for L in rd:
-                    cnpj = re.sub(r"\D", "", (val(L, nl, "cnpj") or ""))
-                    comptc = data_ymd(val(L, nl, "comptc") or "") or (comptc_arq and comptc_arq[:4] + "-" + comptc_arq[4:] + "-01")
+                    cnpj = re.sub(r"\D", "", (L.get(col["cnpj"]) or ""))
+                    comptc = data_ymd(L.get(col["comptc"]) or "") or (comptc_arq and comptc_arq[:4] + "-" + comptc_arq[4:] + "-01")
                     if len(cnpj) != 14 or not comptc:
                         continue
-                    if eh_classe:
-                        tp = norm(val(L, nl, "classe") or "")
-                        cpl = num(val(L, nl, "classe_pl"))
-                        if tp and cpl is not None:
-                            d = classes.setdefault(cnpj, {"comptc": comptc, "subord": 0.0, "total": 0.0})
-                            if comptc > d["comptc"]:
-                                d.update(comptc=comptc, subord=0.0, total=0.0)
-                            if comptc == d["comptc"]:
-                                d["total"] += cpl
-                                if any(w in tp for w in ("subordinada", "subordinado", "mezanino", "junior")):
-                                    d["subord"] += cpl
+                    g = fundos.setdefault(cnpj, {"cnpj": cnpj, "comptc": ""})
+                    if comptc < g["comptc"]:
                         continue
-                    g = fundos.setdefault(cnpj, {"cnpj": cnpj})
-                    if comptc < g.get("comptc", ""):
-                        continue            # mantém sempre a competência mais recente de cada fundo
-                    if comptc > g.get("comptc", ""):
-                        g.clear(); g["cnpj"] = cnpj; g["comptc"] = comptc
-                    nome_f = val(L, nl, "nome")
-                    if nome_f and not g.get("nome"): g["nome"] = re.sub(r"\s+", " ", nome_f).strip()
-                    for k, campo in (("pl", "pl"), ("cot", "cotistas"), ("dc", "dc"), ("venc", "venc"), ("pdd", "pdd")):
-                        v = num(val(L, nl, campo))
-                        if v is not None:
-                            g[k] = v
+                    if comptc > g["comptc"]:             # competência mais nova: zera os acumuladores
+                        g.clear(); g.update(cnpj=cnpj, comptc=comptc)
+                    if col["nome"] and not g.get("nome"):
+                        nm = re.sub(r"\s+", " ", (L.get(col["nome"]) or "")).strip()
+                        if nm:
+                            g["nome"] = nm
+                    for k in MONET:
+                        if col[k]:
+                            v = num(L.get(col[k]))
+                            if v is not None:
+                                g[k] = round((g.get(k) or 0.0) + v, 2)
 
-    # só os fundos com patrimônio informado (os demais são linhas incompletas do arquivo)
     fundos = {c: g for c, g in fundos.items() if g.get("pl")}
     if len(fundos) < FIDC_MIN:
-        # Layout não reconhecido: grava as colunas para conferência, NÃO sobrescreve o dado bom e NÃO derruba o robô.
         diag("cvm_fidc_colunas", URL_FIDC_ZIP.format(chave), erro="colunas por arquivo: " + json.dumps(colunas, ensure_ascii=False)[:5000])
         return {"aviso": f"layout do informe de FIDC não reconhecido: só {len(fundos)} fundos com patrimônio; ver diag/cvm_fidc_colunas",
                 "fidcs": len(fundos)}
-    com_inad = com_sub = 0
-    for c, g in fundos.items():
-        if g.get("venc") is not None and g.get("dc"):
-            g["inad"] = round(100 * g["venc"] / g["dc"], 2); com_inad += 1
-        if g.get("pdd") is not None and g.get("dc"):
-            g["pddPct"] = round(100 * g["pdd"] / g["dc"], 2)
-        d = classes.get(c)
-        if d and d["total"] > 0 and d["subord"] > 0:
-            g["subordPct"] = round(100 * d["subord"] / d["total"], 1); com_sub += 1
+
+    com_inad = 0
+    for g in fundos.values():
+        dc = g.get("dc") or 0
+        if dc > 0:
+            g["inad"] = round(100 * ((g.get("inad_a") or 0) + (g.get("inad_b") or 0)) / dc, 2); com_inad += 1
+            if g.get("pdd") is not None:
+                g["pddPct"] = round(100 * g["pdd"] / dc, 2)
+        for k in ("inad_a", "inad_b"):                   # campos auxiliares de soma, fora do arquivo final
+            g.pop(k, None)
 
     comp = comptc_arq or max((g["comptc"][:7].replace("-", "") for g in fundos.values()), default="")
     diag("cvm_fidc_colunas", URL_FIDC_ZIP.format(chave), erro="colunas por arquivo: " + json.dumps(colunas, ensure_ascii=False)[:5000])
     gravar_json("fidc.json", {"geradoEm": AGORA.isoformat(timespec="seconds"),
                               "fonte": "CVM – Informe Mensal de FIDC", "competencia": comp,
                               "fundos": fundos})
-    return {"competencia": comp, "fidcs": len(fundos), "com_inadimplencia": com_inad, "com_subordinacao": com_sub}
+    return {"competencia": comp, "fidcs": len(fundos), "com_inadimplencia": com_inad}
 
 
 # ---------------------------------------------------------------- CVM: ofertas públicas de distribuição (Resolução 160)
