@@ -28,13 +28,18 @@ esac
 export TZ=America/Sao_Paulo PYTHONUNBUFFERED=1
 
 publicar() {  # publicar <ramo> <pasta> [prefixo]: grava o conteúdo da pasta como o ramo (sem histórico, como antes)
-  local ramo=$1 pasta=$2 idx; idx=$(mktemp)
-  GIT_INDEX_FILE=$idx git --git-dir "$DADOS" --work-tree "$pasta" add -A . >/dev/null
-  local arvore; arvore=$(GIT_INDEX_FILE=$idx git --git-dir "$DADOS" write-tree)
-  local c; c=$(git --git-dir "$DADOS" -c user.name=robo-dados -c user.email=robo@wfinvestimentos.com.br commit-tree "$arvore" -m "$ramo $(date '+%F %H:%M')")
-  git --git-dir "$DADOS" update-ref "refs/heads/$ramo" "$c"
+  # O índice tem de ser um caminho que NÃO existe: um arquivo vazio (0 bytes, como o de `mktemp`) é recusado pelo git
+  # com "index file smaller than expected". Falha em qualquer etapa devolve erro (quem chama marca o robô como FALHOU).
+  local ramo=$1 pasta=$2 td idx arvore c
+  td=$(mktemp -d) || return 1; idx="$td/index"
+  GIT_INDEX_FILE=$idx git --git-dir "$DADOS" --work-tree "$pasta" add -A . >/dev/null || { rm -rf "$td"; return 1; }
+  arvore=$(GIT_INDEX_FILE=$idx git --git-dir "$DADOS" write-tree) || { rm -rf "$td"; return 1; }
+  rm -rf "$td"
+  [ -n "$arvore" ] || return 1
+  c=$(git --git-dir "$DADOS" -c user.name=robo-dados -c user.email=robo@wfinvestimentos.com.br commit-tree "$arvore" -m "$ramo $(date '+%F %H:%M')") || return 1
+  [ -n "$c" ] || return 1
+  git --git-dir "$DADOS" update-ref "refs/heads/$ramo" "$c" || return 1
   git --git-dir "$DADOS" update-ref "refs/remotes/origin/$ramo" "$c"   # o robô de saúde lê origin/<ramo>
-  rm -f "$idx"
 }
 registra() { printf '%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$ROBO" "$1" "$(( $(date +%s) - inicio ))" >> "$LOGS/execucoes.tsv"; }
 entrada() {  # entrada <ramo> <pasta>: copia o ramo atual para a pasta de entrada do robô
@@ -52,13 +57,13 @@ case "$ROBO" in
     ent=$(mktemp -d) sai=$(mktemp -d)
     entrada "$ROBO" "$ent"
     ( cd "$CODIGO" && "$PY" "scripts/$ROBO.py" "$ent" "$sai" "$@" ); st=$?
-    if [ $st = 0 ] && [ -n "$(ls -A "$sai")" ]; then publicar "$ROBO" "$sai" && exportar "$ROBO"; fi
+    if [ $st = 0 ] && [ -n "$(ls -A "$sai")" ]; then publicar "$ROBO" "$sai" && exportar "$ROBO" || { echo "$(date '+%F %T') $ROBO: FALHA ao gravar os dados no repositório"; st=70; }; fi
     rm -rf "$ent" "$sai" ;;
   emissores)  # precisa do catálogo de debêntures do site
     ent=$(mktemp -d) sai=$(mktemp -d) site=$(mktemp -d)
     entrada emissores "$ent"; entrada site "$site"
     ( cd "$CODIGO" && "$PY" scripts/emissores.py "$ent" "$sai" "$site/data" ); st=$?
-    if [ $st = 0 ] && [ -n "$(ls -A "$sai")" ]; then publicar emissores "$sai" && exportar emissores; fi
+    if [ $st = 0 ] && [ -n "$(ls -A "$sai")" ]; then publicar emissores "$sai" && exportar emissores || { echo "$(date '+%F %T') emissores: FALHA ao gravar os dados no repositório"; st=70; }; fi
     rm -rf "$ent" "$sai" "$site" ;;
   atualizar|rapido)
     mkdir -p "$TRAB/data"
@@ -69,15 +74,15 @@ case "$ROBO" in
     # o site é publicado mesmo com falha de alguma fonte (como no GitHub): o robô guarda o último dado bom de cada uma
     pub=$(mktemp -d); mkdir -p "$pub/data"; cp -a "$TRAB/data/." "$pub/data/"
     rm -f "$pub/data/fundos_catalogo.json"   # memória do robô (15 MB), o app não lê: fica só no ramo de estado
-    publicar site "$pub"; rm -rf "$pub"
+    publicar site "$pub" || { echo "$(date '+%F %T') site: FALHA ao gravar os dados no repositório"; st=70; }; rm -rf "$pub"
     est=$(mktemp -d); mkdir -p "$est/data"
     for p in termos cri_cra_cronogramas.json papeis_cadastrados.json curvas_hist.json fundos_hist fundos_catalogo.json; do [ -e "$TRAB/data/$p" ] && cp -a "$TRAB/data/$p" "$est/data/"; done
-    publicar estado "$est"; rm -rf "$est"
-    exportar site ;;
+    publicar estado "$est" || st=70; rm -rf "$est"
+    exportar site || st=70 ;;
   saude)
     sai=$(mktemp -d)
     ( cd "$CODIGO" && GIT_DIR="$DADOS" "$PY" scripts/saude.py "$sai" ); st=$?
-    [ -n "$(ls -A "$sai")" ] && publicar saude "$sai" && exportar saude
+    if [ -n "$(ls -A "$sai")" ]; then publicar saude "$sai" && exportar saude || { echo "$(date '+%F %T') saude: FALHA ao gravar os dados no repositório"; st=70; }; fi
     rm -rf "$sai" ;;
   exportar) exportar "$@" ;;
   manutencao)  # cada coleta grava os ramos de novo, sem histórico: as versões antigas são apagadas uma vez por semana
