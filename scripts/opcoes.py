@@ -159,7 +159,15 @@ def principal():
         novos.append(iso)
         del cad, neg
     if not H:
-        raise SystemExit("arquivos da B3 não encontrados nos últimos dias: " + str(diag)[:300])
+        # Nenhum pregão utilizável nesta execução (lacuna histórica da B3 ou arquivos ainda não publicados).
+        # NÃO derruba o serviço: registra o diagnóstico completo e tenta de novo na próxima execução. Assim que a
+        # B3 voltar a servir os arquivos do dia, o robô reconstrói o histórico sozinho.
+        FU.gravar(os.path.join(sai, "estado.json"),
+                  {"geradoEm": dt.datetime.now().isoformat(timespec="seconds"), "dia": None, "novos": [],
+                   "acoes_com_opcoes": 0, "aviso": "sem pregões disponíveis nesta execução",
+                   "diag": {**diag, **(campos or {})}})
+        print("opções: sem pregões disponíveis nesta execução; diag:", diag)
+        return
     corte = (dt.date.today() - dt.timedelta(days=60)).isoformat()
     dias = sorted(x for x in feitos if x)[-HIST:]
     ult = max((L[-1][0] for L in H.values() if L), default=None)
