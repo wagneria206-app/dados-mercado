@@ -74,9 +74,29 @@ def get(url, headers=None, timeout=60, tentativas=3):
 
 # ------------------------------------------------------------------ índices
 def cboe(sim, mult=1.0):
-    j = get(f"https://cdn.cboe.com/api/global/delayed_quotes/charts/historical/{sim}.json").json()
+    h = {**NAV, "Referer": "https://www.cboe.com/", "Origin": "https://www.cboe.com", "Accept": "application/json, text/plain, */*"}
+    j = get(f"https://cdn.cboe.com/api/global/delayed_quotes/charts/historical/{sim}.json", headers=h).json()
     return {x["date"]: round(float(x["close"]) * mult, 2) for x in j["data"]
             if x["date"] >= f"{ANO0}-01-01" and float(x["close"]) > 0}
+
+
+def stooq_idx(sim):
+    """Reserva dos índices quando a Cboe bloqueia (HTTP 403): CSV diário gratuito do Stooq
+    (^spx = S&P 500, ^dji = Dow Jones, ^vix = VIX). Mesmo formato {AAAA-MM-DD: fechamento}."""
+    txt = get(f"https://stooq.com/q/d/l/?s={sim}&i=d", timeout=90).text
+    out = {}
+    for ln in txt.strip().splitlines()[1:]:            # pula o cabeçalho Date,Open,High,Low,Close,Volume
+        c = ln.split(",")
+        if len(c) < 5:
+            continue
+        d = c[0]
+        try:
+            v = float(c[4])
+        except ValueError:
+            continue
+        if len(d) == 10 and d >= f"{ANO0}-01-01" and v > 0:
+            out[d] = round(v, 2)
+    return out
 
 
 def nasdaq_idx(sim):
@@ -120,19 +140,37 @@ def indices(ent):
         for k, arr in velho.get("s", {}).items():
             vel[k] = {d: v for d, v in zip(velho["d"], arr) if v is not None}
     S = {}
-    fontes = (("spx", lambda: cboe("_SPX")), ("djia", lambda: cboe("_DJX", 100.0)), ("vix", lambda: cboe("_VIX")),
-              ("comp", lambda: nasdaq_idx("COMP")), ("ndx", lambda: nasdaq_idx("NDX")))
-    for n, f in fontes:
+    # (nome, fonte principal, fonte reserva): S&P/Dow/VIX caem para o Stooq se a Cboe bloquear; Nasdaq não tem reserva
+    fontes = (("spx", lambda: cboe("_SPX"), lambda: stooq_idx("^spx")),
+              ("djia", lambda: cboe("_DJX", 100.0), lambda: stooq_idx("^dji")),
+              ("vix", lambda: cboe("_VIX"), lambda: stooq_idx("^vix")),
+              ("comp", lambda: nasdaq_idx("COMP"), None),
+              ("ndx", lambda: nasdaq_idx("NDX"), None))
+    for n, f, reserva in fontes:
+        s, erro = None, None
         try:
             s = f()
             if len(s) < 100:
                 raise RuntimeError("série curta")
-            S[n] = {**vel.get(n, {}), **s}
         except Exception as e:  # noqa: BLE001
-            DIAG[n] = str(e)
+            erro, s = str(e), None
             log("índice", n, "falhou:", e)
-            if vel.get(n):
-                S[n] = vel[n]
+            if reserva:
+                try:
+                    s = reserva()
+                    if len(s) < 100:
+                        raise RuntimeError("série curta")
+                    erro = None                        # reserva deu certo: não marca problema para o saúde
+                    log("índice", n, "reserva Stooq OK:", len(s))
+                except Exception as e2:  # noqa: BLE001
+                    s, erro = None, f"{str(e)[:120]}; reserva Stooq: {str(e2)[:120]}"
+                    log("índice", n, "reserva Stooq falhou:", e2)
+        if erro:
+            DIAG[n] = erro
+        if s:
+            S[n] = {**vel.get(n, {}), **s}
+        elif vel.get(n):
+            S[n] = vel[n]
     S.update({k: v for k, v in treasury(vel).items() if v})
     datas = sorted({d for s in S.values() for d in s if d >= f"{ANO0}-01-01"})
     # só dias de pregão nos EUA (há S&P 500 ou Nasdaq)
