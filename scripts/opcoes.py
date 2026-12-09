@@ -151,7 +151,7 @@ def principal():
             continue
         if not (cad and neg):
             vazios[iso] = vazios.get(iso, 0) + 1
-            diag[iso] = "sem arquivo"
+            diag[iso] = "sem arquivo" + (f" ({AT.B3_MOTIVO})" if AT.B3_MOTIVO else "")
             continue
         campos = campos or {"campos_cadastro": sorted(cad[0].keys()), "campos_negocios": sorted(neg[0].keys())}
         diag[iso] = {"acoes_com_opcoes": calcular_dia(dia, cad, neg, H)}
@@ -159,7 +159,14 @@ def principal():
         novos.append(iso)
         del cad, neg
     if not H:
-        raise SystemExit("arquivos da B3 não encontrados nos últimos dias: " + str(diag)[:300])
+        # Sem histórico e sem nenhum pregão novo (ex.: arquivos da B3 indisponíveis). Não derruba o serviço nem
+        # apaga dado bom: registra o diagnóstico e sai em paz. O app já sinaliza dados desatualizados sozinho.
+        FU.gravar(os.path.join(sai, "estado.json"), {"geradoEm": dt.datetime.now().isoformat(timespec="seconds"),
+                  "dia": None, "novos": [], "acoes_com_opcoes": 0,
+                  "aviso": "nenhum pregão disponível nesta execução (arquivos da B3 indisponíveis); dado anterior mantido",
+                  "diag": {**diag, **(campos or {})}})
+        print("opções: nenhum pregão disponível nesta execução; diag:", str(diag)[:300])
+        return
     corte = (dt.date.today() - dt.timedelta(days=60)).isoformat()
     dias = sorted(x for x in feitos if x)[-HIST:]
     ult = max((L[-1][0] for L in H.values() if L), default=None)

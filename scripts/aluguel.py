@@ -46,7 +46,7 @@ def principal():
             diag[iso] = str(e)[:150]
             continue
         if not L:
-            diag[iso] = "sem arquivo"
+            diag[iso] = "sem arquivo" + (f" ({AT.B3_MOTIVO})" if AT.B3_MOTIVO else "")
             continue
         diag[iso] = {"linhas": len(L), "campos": list(L[0].keys())[:12]}
         dia = {}
@@ -67,7 +67,14 @@ def principal():
         T[t] = sorted({x[0]: x for x in T[t]}.values())[-HIST:]
     dias = sorted(feitos)[-HIST:]
     if not T:
-        raise SystemExit("nenhuma posição de aluguel lida: " + json.dumps(diag)[:500])
+        # Nada lido e sem histórico (ex.: arquivos da B3 indisponíveis): registra o diagnóstico e sai em paz,
+        # sem derrubar o serviço nem apagar dado bom. O app já sinaliza dados desatualizados sozinho.
+        FU.gravar(os.path.join(sai, "estado.json"), {"geradoEm": dt.datetime.now().isoformat(timespec="seconds"),
+                  "novos": [], "ativos": 0,
+                  "aviso": "nenhuma posição de aluguel disponível nesta execução (arquivos da B3 indisponíveis); dado anterior mantido",
+                  "diag": diag})
+        print("aluguel: nenhuma posição disponível nesta execução; diag:", json.dumps(diag)[:300])
+        return
     out = {"geradoEm": dt.datetime.now().isoformat(timespec="seconds"), "dt": dias[-1] if dias else None, "dias": dias,
            "cols": ["data", "quantidade", "valor"], "t": T,
            "fonte": "B3: posições em aberto de empréstimo de ativos (LendingOpenPositionFile)"}
