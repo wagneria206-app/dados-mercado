@@ -1913,7 +1913,8 @@ def cvm_fidc():
     atual = ler_json("fidc.json", {})
     chave, conteudo = _fidc_baixar()
     if conteudo is None:
-        raise RuntimeError("informe mensal de FIDC não encontrado na CVM")
+        # Fonte extra: nunca derruba o robô. Degrada com aviso e mantém o dado anterior.
+        return {"aviso": "informe mensal de FIDC não encontrado na CVM", "fidcs": len(atual.get("fundos") or {})}
     comptc_arq = chave if len(chave) == 6 else None
     if comptc_arq and atual.get("competencia") == comptc_arq and os.environ.get("FIDC") != "1":
         return {"mantido": comptc_arq, "fidcs": len(atual.get("fundos") or {})}
@@ -1969,8 +1970,10 @@ def cvm_fidc():
     # só os fundos com patrimônio informado (os demais são linhas incompletas do arquivo)
     fundos = {c: g for c, g in fundos.items() if g.get("pl")}
     if len(fundos) < FIDC_MIN:
+        # Layout não reconhecido: grava as colunas para conferência, NÃO sobrescreve o dado bom e NÃO derruba o robô.
         diag("cvm_fidc_colunas", URL_FIDC_ZIP.format(chave), erro="colunas por arquivo: " + json.dumps(colunas, ensure_ascii=False)[:5000])
-        raise RuntimeError(f"informe de FIDC: só {len(fundos)} fundos com patrimônio (layout mudou? ver diag/cvm_fidc_colunas)")
+        return {"aviso": f"layout do informe de FIDC não reconhecido: só {len(fundos)} fundos com patrimônio; ver diag/cvm_fidc_colunas",
+                "fidcs": len(fundos)}
     com_inad = com_sub = 0
     for c, g in fundos.items():
         if g.get("venc") is not None and g.get("dc"):
