@@ -129,7 +129,16 @@ function atFiiScore(){
     const sw=w.reduce((s,x)=>s+x,0);r[C.nota]=sw>0?Math.round(parts.reduce((s,x,i)=>s+x*w[i],0)/sw*100):null;});
   const G=new Map();F.forEach(r=>{const g=r[C.setor];(G.get(g)||G.set(g,[]).get(g)).push(r)});
   G.forEach(L=>{const v=L.filter(r=>r[C.nota]!=null).sort((a,b)=>b[C.nota]-a[C.nota]),n=v.length;if(n>=8)v.forEach((r,i)=>{r[C.q]=Math.min(4,Math.floor(i/n*4)+1)})});
+  // ETFs brasileiros: mesma Nota WF do ranking (retorno 12m/36m, retorno/risco e perda máxima), guardada no índice para o cérebro
+  const E=I.rows.filter(r=>r[C.tipo]==="ETF");
+  if(E.length>=4){const rvE=r=>(r[C.v12]>0&&r[C.r12]!=null)?r[C.r12]/r[C.v12]:null;
+    const eR12=etfPct(E.map(r=>r[C.r12])),eR36=etfPct(E.map(r=>r[C.r36])),eRA=etfPct(E.map(rvE)),eDD=etfPct(E.map(r=>r[C.dd36]));
+    E.forEach(r=>{const parts=[],w=[];const a=eR12(r[C.r12]),b=eR36(r[C.r36]),ret=[a,b].filter(x=>x!=null);
+      if(ret.length){parts.push(ret.reduce((s,x)=>s+x,0)/ret.length);w.push(0.45)}
+      const rr=eRA(rvE(r));if(rr!=null){parts.push(rr);w.push(0.35)}
+      const dd=eDD(r[C.dd36]);if(dd!=null){parts.push(dd);w.push(0.20)}
+      const sw=w.reduce((s,x)=>s+x,0);r[C.nota]=sw>0?Math.round(parts.reduce((s,x,i)=>s+x*w[i],0)/sw*100):null})}
   AT_FIIQN=I.rows.length;
 }
-/* Nota WF de um FII/Fiagro/FI-Infra pelo código (para o cérebro e a análise de carteira); null se não for fundo listado ou sem base */
-function cbFiiNota(t){if(typeof AT!=="object"||!AT.idx)return null;try{atFiiScore()}catch(e){return null}const C=AT.C,r=typeof atRow==="function"&&atRow(t);return r&&C.nota!=null&&AT_FUNDO.has(r[C.tipo])&&r[C.nota]!=null?r[C.nota]:null}
+/* Nota WF de um fundo listado (FII/Fiagro/FI-Infra) ou ETF brasileiro pelo código (para o cérebro e a análise de carteira); null se não aplicável ou sem base */
+function cbFiiNota(t){if(typeof AT!=="object"||!AT.idx)return null;try{atFiiScore()}catch(e){return null}const C=AT.C,r=typeof atRow==="function"&&atRow(t);return r&&C.nota!=null&&(AT_FUNDO.has(r[C.tipo])||r[C.tipo]==="ETF")&&r[C.nota]!=null?r[C.nota]:null}
