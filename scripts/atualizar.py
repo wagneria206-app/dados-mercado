@@ -1935,7 +1935,7 @@ def cvm_fidc():
             with z.open(nome) as f:
                 rd = csv.DictReader(io.TextIOWrapper(f, encoding="latin-1"), delimiter=";")
                 cab = rd.fieldnames or []
-                colunas[nome] = cab[:40]
+                colunas[nome] = cab[:80]
                 nl = {c: norm(c).replace(" ", "_").replace("-", "_") for c in cab}
                 col = {k: _fidc_col(nl, FIDC_COLS[k]) for k in FIDC_COLS}
                 if not col["cnpj"] or not col["comptc"]:
@@ -1962,7 +1962,7 @@ def cvm_fidc():
 
     fundos = {c: g for c, g in fundos.items() if g.get("pl")}
     if len(fundos) < FIDC_MIN:
-        diag("cvm_fidc_colunas", URL_FIDC_ZIP.format(chave), erro="colunas por arquivo: " + json.dumps(colunas, ensure_ascii=False)[:5000])
+        diag("cvm_fidc_colunas", URL_FIDC_ZIP.format(chave), erro="colunas por arquivo: " + json.dumps(colunas, ensure_ascii=False)[:60000])
         return {"aviso": f"layout do informe de FIDC não reconhecido: só {len(fundos)} fundos com patrimônio; ver diag/cvm_fidc_colunas",
                 "fidcs": len(fundos)}
 
@@ -1977,7 +1977,7 @@ def cvm_fidc():
             g.pop(k, None)
 
     comp = comptc_arq or max((g["comptc"][:7].replace("-", "") for g in fundos.values()), default="")
-    diag("cvm_fidc_colunas", URL_FIDC_ZIP.format(chave), erro="colunas por arquivo: " + json.dumps(colunas, ensure_ascii=False)[:5000])
+    diag("cvm_fidc_colunas", URL_FIDC_ZIP.format(chave), erro="colunas por arquivo: " + json.dumps(colunas, ensure_ascii=False)[:60000])
     gravar_json("fidc.json", {"geradoEm": AGORA.isoformat(timespec="seconds"),
                               "fonte": "CVM – Informe Mensal de FIDC", "competencia": comp,
                               "fundos": fundos})
