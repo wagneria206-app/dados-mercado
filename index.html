@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4E9AbGgNuqa1tKi955BWgZZcBYseZcvTvTSWX8Cu1Jw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-GjVcQNb7YWeftkVJxWost/rPDWp4dTpztclrAXwbNQI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4943,7 +4943,7 @@ function alSemanaHtml(){ // ações mais alugadas, para o Resumo da semana
 /* ---------- ranking */
 const AT_RKCOLS={
   acao:[["t","Ativo",""],["preco","Preço",""],["d1","Dia","c-ph"],["ra","Ano","c-ph"],["r12","12m",""],["dy","DY",""],["pl","P/L",""],["pvp","P/VP","c-ph"],["roe","ROE","c-ph"],["ml","Marg. líq.","c-ph c-sm"],["dlebit","DL/EBIT","c-ph c-md"],["evebit","EV/EBIT","c-ph c-md"],["mcap","Valor de mercado","c-ph"],["liq","Liquidez/dia","c-ph c-sm"],["v12","Vol. 12m","c-ph c-md"]],
-  fii:[["t","Ativo",""],["preco","Preço",""],["d1","Dia","c-ph"],["ra","Ano","c-ph"],["r12","12m",""],["dy","DY",""],["pvp","P/VP",""],["nota","Nota",""],["q","Quartil","c-ph c-sm"],["mcap","Valor de mercado","c-ph"],["cot","Cotistas","c-ph"],["liq","Liquidez/dia","c-ph"],["v12","Vol. 12m","c-ph"]],
+  fii:[["t","Ativo",""],["preco","Preço",""],["d1","Dia","c-ph"],["ra","Ano","c-ph"],["r12","12m",""],["dy","DY",""],["pvp","P/VP",""],["nota","Nota WF",""],["q","Quartil","c-ph c-sm"],["mcap","Valor de mercado","c-ph"],["cot","Cotistas","c-ph"],["liq","Liquidez/dia","c-ph"],["v12","Vol. 12m","c-ph"]],
   tec:[["t","Ativo",""],["preco","Preço",""],["d1","Dia","c-ph"],["tend","Tendência",""],["cruz","Cruzamento","c-ph"],["ifr","IFR (14)",""],["mm50d","× média 50","c-ph"],["mm200d","× média 200",""],["max52d","× máx. 52 sem.","c-ph"],["min52d","× mín. 52 sem.","c-ph c-sm"],["r12","12m","c-ph c-md"],["liq","Liquidez/dia","c-ph c-sm"]],
   out:[["t","Ativo",""],["preco","Preço",""],["d1","Dia","c-ph"],["ra","Ano",""],["r12","12m",""],["r36","36m","c-ph"],["v12","Vol. 12m","c-ph"],["dd36","Perda máx. 36m","c-ph"],["beta","Beta","c-ph"],["liq","Liquidez/dia",""]]};
 function atRk(){
@@ -4970,11 +4970,11 @@ function atRkTable(){
   const cols=rk.vis==="tec"&&C.tend!=null?AT_RKCOLS.tec:AT_RKCOLS[rk.tipo==="Ação"||rk.tipo==="Unit"?"acao":AT_FUNDO.has(rk.tipo)?"fii":rk.tipo===""?"acao":"out"];
   const cell=(r,c)=>{const v=r[C[c]];if(c==="t")return '<button type="button" class="link fnnm" data-atopen="'+r[0]+'">'+r[0]+'</button><small>'+esc(r[1])+'</small>';
     if(c==="preco")return 'R$ '+fx(v,2);if(["tend","cruz","ifr","mm50d","mm200d","max52d","min52d"].includes(c))return tecCel(c,v);if(["d1","ra","r12","r36","dy","roe","ml","dd36"].includes(c))return fnPct(v);if(c==="v12")return v!=null?fx(v,2)+'%':'—';
-    if(c==="nota")return v!=null?'<div class="pbar '+(v>=75?'hi':v>=50?'md':'')+'"><i style="width:'+v+'%"></i></div><small>'+v+'</small>':'—';if(c==="q")return v?'<span class="fnq fnq'+v+'">'+v+'º</span>':'—';
+    if(c==="nota")return v!=null?'<b style="color:'+cbNotaCor(v)+'">'+v+'</b>':'—';if(c==="q")return v?'<span class="fnq fnq'+v+'">'+v+'º</span>':'—';
     if(c==="mcap"||c==="liq")return fnMoney(v);if(c==="cot")return fnInt(v);return v!=null?fx(v,c==="pl"||c==="evebit"?1:2):'—'};
   let h='<p class="sub" style="margin:8px 0 4px">'+fx(L.length,0)+' ativos.</p><div class="tablewrap" style="max-height:none"><table class="ctab fnrk"><thead><tr><th>#</th>'+cols.map(([c,l,cl])=>'<th data-atsort="'+c+'" class="'+cl+'"'+(c==="t"?' style="text-align:left"':'')+'>'+l+(rk.sort===c?(rk.dir<0?' ▾':' ▴'):'')+'</th>').join("")+'<th></th></tr></thead><tbody>';
   L.slice(0,rk.n).forEach((r,j)=>{h+='<tr><td><small>'+(j+1)+'</small></td>'+cols.map(([c,,cl])=>'<td class="'+cl+(c==="t"?' tw" style="text-align:left;min-width:150px':'')+'">'+cell(r,c)+'</td>').join("")+'<td><button type="button" class="link" data-atcmp="'+r[0]+'">'+(AT.cmp.includes(r[0])?'✓':'+')+'</button></td></tr>'});
-  h+='</tbody></table></div>'+(L.length>rk.n?'<button type="button" class="btn sec" data-atmore="1" style="margin-top:10px">Mostrar mais 50</button>':'')+'<p class="sub" style="font-size:.8rem;margin-top:6px">'+(rk.vis==="tec"?'Análise técnica com os fechamentos diários ajustados por desdobramentos. Tendência: alta quando preço &gt; média de 50 &gt; média de 200; baixa no inverso. Cruzamento: média de 50 cruzando a de 200 nos últimos 20 pregões. Toque no ativo para ver gráfico, suportes e resistências. ':'')+'Retornos com proventos. DY: proventos dos últimos 12 meses ÷ cotação. P/L, P/VP, ROE, margens e dívida pelos últimos balanços entregues à CVM.'+(AT_FUNDO.has(rk.tipo)?' <b>Nota (0–100):</b> retorno total 12m, retorno por unidade de risco, DY, perda máxima e P/VP (extremos limitados), por percentil entre os fundos listados. <b>Quartil:</b> posição no segmento (1º = 25% melhores), quando o segmento tem ao menos 8 fundos. É estatística de histórico, não recomendação.':'')+'</p>';
+  h+='</tbody></table></div>'+(L.length>rk.n?'<button type="button" class="btn sec" data-atmore="1" style="margin-top:10px">Mostrar mais 50</button>':'')+'<p class="sub" style="font-size:.8rem;margin-top:6px">'+(rk.vis==="tec"?'Análise técnica com os fechamentos diários ajustados por desdobramentos. Tendência: alta quando preço &gt; média de 50 &gt; média de 200; baixa no inverso. Cruzamento: média de 50 cruzando a de 200 nos últimos 20 pregões. Toque no ativo para ver gráfico, suportes e resistências. ':'')+'Retornos com proventos. DY: proventos dos últimos 12 meses ÷ cotação. P/L, P/VP, ROE, margens e dívida pelos últimos balanços entregues à CVM.'+(AT_FUNDO.has(rk.tipo)?' <b>Nota WF (0–100):</b> retorno total 12m, retorno por unidade de risco, DY, perda máxima e P/VP (extremos limitados), por percentil entre os fundos listados (mesma escala da Nota WF de ações e fundos). <b>Quartil:</b> posição no segmento (1º = 25% melhores), quando o segmento tem ao menos 8 fundos. É estatística de histórico, não recomendação.':'')+'</p>';
   t.innerHTML=h;
 }
 
@@ -5040,7 +5040,7 @@ function etfNormInt(){
     v12:r[C.v12],dd:r[C.dd],dy:null,liq:null}));
 }
 function etfQBadge(q){return q?'<span class="fnq fnq'+q+'">'+q+'º</span>':'—';}
-function etfNota(n){if(n==null)return '—';const c=n>=75?'hi':n>=50?'md':'';return '<div class="pbar '+c+'"><i style="width:'+n+'%"></i></div><small>'+n+'</small>';}
+function etfNota(n){return n==null?'—':'<b style="color:'+cbNotaCor(n)+'">'+n+'</b>';}
 function etfRender(market){
   const t=$("atRkT");if(!t)return;const rk=AT.rk;
   let recs=market==="int"?etfNormInt():etfNormBr();
@@ -5062,8 +5062,8 @@ function etfRender(market){
   const key=rk.sort,d=rk.dir;
   L=L.sort((a,b)=>{const x=a[key],y=b[key];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return typeof x==="string"?d*x.localeCompare(y):d*(x-y)});
   const cols=market==="int"
-    ?[["t","ETF"],["cat","Categoria"],["preco","Preço"],["r1m","1m"],["r6m","6m"],["ra","Ano"],["r12","12m"],["r36","36m"],["v12","Vol."],["dd","Perda máx."],["nota","Nota"],["q","Quartil"]]
-    :[["t","ETF"],["cat","Categoria"],["preco","Preço"],["ra","Ano"],["r12","12m"],["r36","36m"],["dy","DY"],["v12","Vol."],["dd","Perda máx."],["nota","Nota"],["q","Quartil"]];
+    ?[["t","ETF"],["cat","Categoria"],["preco","Preço"],["r1m","1m"],["r6m","6m"],["ra","Ano"],["r12","12m"],["r36","36m"],["v12","Vol."],["dd","Perda máx."],["nota","Nota WF"],["q","Quartil"]]
+    :[["t","ETF"],["cat","Categoria"],["preco","Preço"],["ra","Ano"],["r12","12m"],["r36","36m"],["dy","DY"],["v12","Vol."],["dd","Perda máx."],["nota","Nota WF"],["q","Quartil"]];
   const esq=c=>c==="t"||c==="cat";
   const cell=(r,c)=>{
     if(c==="t")return (market==="br"?'<button type="button" class="link fnnm" data-atopen="'+esc(r.t)+'">'+esc(r.t)+'</button>':'<b>'+esc(r.t)+'</b>')+'<small>'+esc(r.nome||"")+'</small>';
@@ -5081,7 +5081,7 @@ function etfRender(market){
     +cols.map(([c])=>'<td'+(esq(c)?' class="tw" style="text-align:left;min-width:120px"':' class="c-ph"')+'>'+cell(r,c)+'</td>').join("")
     +(market==="br"?'<td><button type="button" class="link" data-atcmp="'+esc(r.t)+'">'+(AT.cmp.includes(r.t)?'✓':'+')+'</button></td>':'')+'</tr>'});
   h+='</tbody></table></div>'+(L.length>rk.n?'<button type="button" class="btn sec" data-atmore="1" style="margin-top:10px">Mostrar mais 50</button>':'')
-    +'<p class="sub" style="font-size:.8rem;margin-top:6px"><b>Nota (0–100):</b> combina retorno (12m e 36m), retorno por unidade de risco (retorno ÷ volatilidade) e perda máxima, comparada entre todos os ETFs '+(market==="int"?'internacionais':'brasileiros')+'. <b>Quartil:</b> posição dentro da categoria (1º = 25% melhores), calculado quando a categoria tem ao menos 4 ETFs. '
+    +'<p class="sub" style="font-size:.8rem;margin-top:6px"><b>Nota WF (0–100):</b> combina retorno (12m e 36m), retorno por unidade de risco (retorno ÷ volatilidade) e perda máxima, comparada entre todos os ETFs '+(market==="int"?'internacionais':'brasileiros')+' (mesma escala da Nota WF de ações e fundos). <b>Quartil:</b> posição dentro da categoria (1º = 25% melhores), calculado quando a categoria tem ao menos 4 ETFs. '
     +(market==="int"?'Retornos pela cotação (sem dividendos), em dólar. Fonte: Stooq (com atraso). ':'Retornos com proventos; DY = proventos de 12 meses ÷ cotação. Fonte: B3. ')
     +'É um ranking de dados históricos, não recomendação — retorno passado não garante retorno futuro.</p>';
   t.innerHTML=h;
