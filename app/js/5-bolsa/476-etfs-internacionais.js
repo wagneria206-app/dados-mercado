@@ -142,3 +142,5 @@ function atFiiScore(){
 }
 /* Nota WF de um fundo listado (FII/Fiagro/FI-Infra) ou ETF brasileiro pelo código (para o cérebro e a análise de carteira); null se não aplicável ou sem base */
 function cbFiiNota(t){if(typeof AT!=="object"||!AT.idx)return null;try{atFiiScore()}catch(e){return null}const C=AT.C,r=typeof atRow==="function"&&atRow(t);return r&&C.nota!=null&&(AT_FUNDO.has(r[C.tipo])||r[C.tipo]==="ETF")&&r[C.nota]!=null?r[C.nota]:null}
+/* linha da Nota WF de um FII/ETF para a barra de sinais da página do ativo (nota colorida + quartil na categoria) */
+function cbFiiNotaLinha(t){const n=cbFiiNota(t);if(n==null)return null;const C=AT.C,r=typeof atRow==="function"&&atRow(t),q=r&&C.q!=null?r[C.q]:null;return '<b style="color:'+cbNotaCor(n)+'">'+n+'/100</b>'+(q?' · '+q+'º quartil da categoria':'')}
