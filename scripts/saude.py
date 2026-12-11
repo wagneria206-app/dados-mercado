@@ -308,20 +308,27 @@ def auditoria():
     try:
         idx = show("ativos", "idx.json") or {}
         C = {n: i for i, n in enumerate(idx.get("cols", []))}
-        P, n = [], 0
+        P, n, extremos = [], 0, 0
         for r in idx.get("rows", []):
             if r[C["tipo"]] == "Tesouro Direto" or (r[C["liq"]] or 0) < 1e6:
                 continue
             n += 1
             d1 = r[C["d1"]]
-            if d1 is not None and abs(d1) > 30:
+            # Variação do dia só é sinal de ERRO quando tem tamanho de desdobramento não ajustado (>80%).
+            # Entre 30% e 80% costuma ser volatilidade real de small cap (ex.: AZEV3) — não acusa sozinho;
+            # só vira problema se MUITOS ativos saltarem no mesmo dia (cheira a erro de data/desdobramento sistêmico).
+            if d1 is not None and abs(d1) > 80:
                 P.append(f"{r[0]}: {d1:+.1f}% no dia")
+            elif d1 is not None and abs(d1) > 30:
+                extremos += 1
             if r[C["preco"]] is not None and not faixa(r[C["preco"]], 0.01, 1e6):
                 P.append(f"{r[0]}: preço {r[C['preco']]}")
             if r[C["tipo"]] in ("FII", "Fiagro", "FI-Infra") and r[C["pvp"]] is not None and not faixa(r[C["pvp"]], 0.15, 4):
                 P.append(f"{r[0]}: P/VP {r[C['pvp']]}")
             if r[C["tipo"]] in ("FII", "Fiagro", "FI-Infra") and r[C["dy"]] is not None and r[C["dy"]] > 40:   # ações podem ter dividendo extraordinário
                 P.append(f"{r[0]}: rendimento de {r[C['dy']]:.0f}% em 12 meses")
+        if extremos >= 5:
+            P.append(f"{extremos} ativos líquidos com variação acima de 30% no dia (possível erro de data ou desdobramento)")
         add("a_bolsa", "Bolsa: preços, variação do dia, P/VP e rendimento", P, f"{n} ativos com liquidez acima de R$ 1 milhão por dia conferidos")
     except Exception as e:  # noqa: BLE001
         add("a_bolsa", "Bolsa: preços, variação do dia, P/VP e rendimento", [f"não deu para conferir: {e}"], "")
