@@ -3,6 +3,15 @@
    comparada entre todos os ETFs do mesmo mercado. Quartil: posição dentro da categoria (1º = 25% melhores), como nos fundos.
    É estatística de histórico, não recomendação. */
 const ETFI={d:null,load:null,err:null};
+/* Taxa de administração (TER, % a.a.) dos ETFs americanos — valores públicos conhecidos das gestoras (aproximados; podem mudar) */
+const ETF_TER={SPY:0.09,VOO:0.03,IVV:0.03,VTI:0.03,DIA:0.16,QQQ:0.20,XLK:0.09,VGT:0.09,SMH:0.35,SOXX:0.35,
+  XLF:0.09,XLE:0.09,XLV:0.09,XLY:0.09,XLP:0.09,XLI:0.09,XLU:0.09,XLB:0.09,XLC:0.09,
+  SCHD:0.06,VYM:0.06,VIG:0.06,DVY:0.38,NOBL:0.35,IWM:0.19,VB:0.05,IJR:0.06,
+  VEA:0.03,VWO:0.07,EFA:0.33,EEM:0.70,VXUS:0.05,ACWI:0.32,IEMG:0.09,
+  EWZ:0.59,FXI:0.74,MCHI:0.58,EWJ:0.50,INDA:0.62,EWG:0.50,
+  AGG:0.03,BND:0.03,TLT:0.15,IEF:0.15,SHY:0.15,LQD:0.14,HYG:0.49,TIP:0.19,BIL:0.14,
+  GLD:0.40,IAU:0.25,GLDM:0.10,SLV:0.50,DBC:0.85,USO:0.60,VNQ:0.13,SCHH:0.07,IYR:0.39,
+  IBIT:0.25,FBTC:0.25,BITO:0.95};
 function etfiBoot(){
   if(ETFI.d||ETFI.load)return ETFI.load;ETFI.err=null;
   ETFI.load=euGet("etf.json").then(j=>{ETFI.d=j&&j.rows?j:{cols:[],cats:[],rows:[]};ETFI.load=null;
@@ -55,7 +64,7 @@ function etfNormInt(){
   return D.rows.map(r=>({
     t:r[C.t],nome:r[C.nome],catIdx:cats.indexOf(r[C.cat]),cat:r[C.cat],moeda:"US$",
     preco:r[C.preco],r1m:r[C.r1m],r6m:r[C.r6m],ra:r[C.ra],r12:r[C.r12],r36:r[C.r36],
-    v12:r[C.v12],dd:r[C.dd],dy:null,liq:null}));
+    v12:r[C.v12],dd:r[C.dd],dy:null,liq:null,ter:ETF_TER[r[C.t]]!=null?ETF_TER[r[C.t]]:null}));
 }
 function etfQBadge(q){return q?'<span class="fnq fnq'+q+'">'+q+'º</span>':'—';}
 function etfNota(n){return n==null?'—':'<b style="color:'+cbNotaCor(n)+'">'+n+'</b>';}
@@ -80,7 +89,7 @@ function etfRender(market){
   const key=rk.sort,d=rk.dir;
   L=L.sort((a,b)=>{const x=a[key],y=b[key];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return typeof x==="string"?d*x.localeCompare(y):d*(x-y)});
   const cols=market==="int"
-    ?[["t","ETF"],["cat","Categoria"],["preco","Preço"],["r1m","1m"],["r6m","6m"],["ra","Ano"],["r12","12m"],["r36","36m"],["v12","Vol."],["dd","Perda máx."],["nota","Nota WF"],["q","Quartil"]]
+    ?[["t","ETF"],["cat","Categoria"],["preco","Preço"],["ter","Taxa"],["r1m","1m"],["r6m","6m"],["ra","Ano"],["r12","12m"],["r36","36m"],["v12","Vol."],["dd","Perda máx."],["nota","Nota WF"],["q","Quartil"]]
     :[["t","ETF"],["cat","Categoria"],["preco","Preço"],["ra","Ano"],["r12","12m"],["r36","36m"],["dy","DY"],["v12","Vol."],["dd","Perda máx."],["nota","Nota WF"],["q","Quartil"]];
   const esq=c=>c==="t"||c==="cat";
   const cell=(r,c)=>{
@@ -88,6 +97,7 @@ function etfRender(market){
     if(c==="cat")return '<small>'+esc(r.cat||"")+'</small>';
     if(c==="preco")return r.preco!=null?r.moeda+' '+fx(r.preco,2):'—';
     if(c==="v12")return r.v12!=null?fx(r.v12,2)+'%':'—';
+    if(c==="ter")return r.ter!=null?fx(r.ter,2)+'%':'—';
     if(c==="dy")return r.dy!=null?fx(r.dy,2)+'%':'—';
     if(c==="nota")return etfNota(r.nota);
     if(c==="q")return etfQBadge(r.q);
@@ -100,7 +110,7 @@ function etfRender(market){
     +(market==="br"?'<td><button type="button" class="link" data-atcmp="'+esc(r.t)+'">'+(AT.cmp.includes(r.t)?'✓':'+')+'</button></td>':'')+'</tr>'});
   h+='</tbody></table></div>'+(L.length>rk.n?'<button type="button" class="btn sec" data-atmore="1" style="margin-top:10px">Mostrar mais 50</button>':'')
     +'<p class="sub" style="font-size:.8rem;margin-top:6px"><b>Nota WF (0–100):</b> combina retorno (12m e 36m), retorno por unidade de risco (retorno ÷ volatilidade) e perda máxima, comparada entre todos os ETFs '+(market==="int"?'internacionais':'brasileiros')+' (mesma escala da Nota WF de ações e fundos). <b>Quartil:</b> posição dentro da categoria (1º = 25% melhores), calculado quando a categoria tem ao menos 4 ETFs. '
-    +(market==="int"?'Retornos pela cotação (sem dividendos), em dólar. Fonte: Stooq (com atraso). ':'Retornos com proventos; DY = proventos de 12 meses ÷ cotação. Fonte: B3. ')
+    +(market==="int"?'<b>Taxa:</b> taxa de administração (TER) anual, valores públicos conhecidos de cada gestora (aproximados). <b>Retornos pela cotação, em dólar, sem os dividendos</b> — nas categorias de renda (renda fixa, dividendos) o retorno total é maior que o mostrado aqui. Fonte dos preços: Stooq (com atraso). ':'Retornos com proventos; DY = proventos de 12 meses ÷ cotação. Fonte: B3. ')
     +'É um ranking de dados históricos, não recomendação — retorno passado não garante retorno futuro.</p>';
   t.innerHTML=h;
 }

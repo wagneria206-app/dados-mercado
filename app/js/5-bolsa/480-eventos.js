@@ -6,7 +6,7 @@ document.addEventListener("click",e=>{
   if((x=g("data-atcmp"))){atCmpToggle(x.dataset.atcmp);if(activeMod==="aa")atAa();else if(activeMod==="ar")atRkTable();else if(activeMod==="au")euRkTable();else atCmp();return}
   if((x=g("data-atrm"))){atCmpToggle(x.dataset.atrm);atCmp();return}
   if((x=g("data-atadd"))){const k=x.dataset.atadd;if(!AT.cmp.includes(k))atCmpToggle(k);const q=$("atCq");if(q)q.value="";$("atCres").hidden=true;atCmp();return}
-  if((x=g("data-atsort"))){const c=x.dataset.atsort;if(AT.rk.sort===c)AT.rk.dir*=-1;else{AT.rk.sort=c;AT.rk.dir=["t","pl","pvp","evebit","dlebit","v12","q"].includes(c)?1:-1}AT.rk.n=50;atSave();atRkTable();return}
+  if((x=g("data-atsort"))){const c=x.dataset.atsort;if(AT.rk.sort===c)AT.rk.dir*=-1;else{AT.rk.sort=c;AT.rk.dir=["t","pl","pvp","evebit","dlebit","v12","q","ter"].includes(c)?1:-1}AT.rk.n=50;atSave();atRkTable();return}
   if((x=g("data-atmore"))){AT.rk.n+=50;atRkTable();return}
   if((x=g("data-atrkcat"))){const [tp,st]=x.dataset.atrkcat.split("|");Object.assign(AT.rk,{tipo:tp,setor:st,txt:"",n:50,sort:"r12",dir:-1,liq:1e5});atSave();setMod("ar");return}
 });
