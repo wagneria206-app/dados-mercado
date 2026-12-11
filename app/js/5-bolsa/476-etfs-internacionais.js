@@ -58,7 +58,7 @@ function etfNormInt(){
     v12:r[C.v12],dd:r[C.dd],dy:null,liq:null}));
 }
 function etfQBadge(q){return q?'<span class="fnq fnq'+q+'">'+q+'º</span>':'—';}
-function etfNota(n){if(n==null)return '—';const c=n>=75?'hi':n>=50?'md':'';return '<div class="pbar '+c+'"><i style="width:'+n+'%"></i></div><small>'+n+'</small>';}
+function etfNota(n){return n==null?'—':'<b style="color:'+cbNotaCor(n)+'">'+n+'</b>';}
 function etfRender(market){
   const t=$("atRkT");if(!t)return;const rk=AT.rk;
   let recs=market==="int"?etfNormInt():etfNormBr();
@@ -80,8 +80,8 @@ function etfRender(market){
   const key=rk.sort,d=rk.dir;
   L=L.sort((a,b)=>{const x=a[key],y=b[key];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return typeof x==="string"?d*x.localeCompare(y):d*(x-y)});
   const cols=market==="int"
-    ?[["t","ETF"],["cat","Categoria"],["preco","Preço"],["r1m","1m"],["r6m","6m"],["ra","Ano"],["r12","12m"],["r36","36m"],["v12","Vol."],["dd","Perda máx."],["nota","Nota"],["q","Quartil"]]
-    :[["t","ETF"],["cat","Categoria"],["preco","Preço"],["ra","Ano"],["r12","12m"],["r36","36m"],["dy","DY"],["v12","Vol."],["dd","Perda máx."],["nota","Nota"],["q","Quartil"]];
+    ?[["t","ETF"],["cat","Categoria"],["preco","Preço"],["r1m","1m"],["r6m","6m"],["ra","Ano"],["r12","12m"],["r36","36m"],["v12","Vol."],["dd","Perda máx."],["nota","Nota WF"],["q","Quartil"]]
+    :[["t","ETF"],["cat","Categoria"],["preco","Preço"],["ra","Ano"],["r12","12m"],["r36","36m"],["dy","DY"],["v12","Vol."],["dd","Perda máx."],["nota","Nota WF"],["q","Quartil"]];
   const esq=c=>c==="t"||c==="cat";
   const cell=(r,c)=>{
     if(c==="t")return (market==="br"?'<button type="button" class="link fnnm" data-atopen="'+esc(r.t)+'">'+esc(r.t)+'</button>':'<b>'+esc(r.t)+'</b>')+'<small>'+esc(r.nome||"")+'</small>';
@@ -99,7 +99,7 @@ function etfRender(market){
     +cols.map(([c])=>'<td'+(esq(c)?' class="tw" style="text-align:left;min-width:120px"':' class="c-ph"')+'>'+cell(r,c)+'</td>').join("")
     +(market==="br"?'<td><button type="button" class="link" data-atcmp="'+esc(r.t)+'">'+(AT.cmp.includes(r.t)?'✓':'+')+'</button></td>':'')+'</tr>'});
   h+='</tbody></table></div>'+(L.length>rk.n?'<button type="button" class="btn sec" data-atmore="1" style="margin-top:10px">Mostrar mais 50</button>':'')
-    +'<p class="sub" style="font-size:.8rem;margin-top:6px"><b>Nota (0–100):</b> combina retorno (12m e 36m), retorno por unidade de risco (retorno ÷ volatilidade) e perda máxima, comparada entre todos os ETFs '+(market==="int"?'internacionais':'brasileiros')+'. <b>Quartil:</b> posição dentro da categoria (1º = 25% melhores), calculado quando a categoria tem ao menos 4 ETFs. '
+    +'<p class="sub" style="font-size:.8rem;margin-top:6px"><b>Nota WF (0–100):</b> combina retorno (12m e 36m), retorno por unidade de risco (retorno ÷ volatilidade) e perda máxima, comparada entre todos os ETFs '+(market==="int"?'internacionais':'brasileiros')+' (mesma escala da Nota WF de ações e fundos). <b>Quartil:</b> posição dentro da categoria (1º = 25% melhores), calculado quando a categoria tem ao menos 4 ETFs. '
     +(market==="int"?'Retornos pela cotação (sem dividendos), em dólar. Fonte: Stooq (com atraso). ':'Retornos com proventos; DY = proventos de 12 meses ÷ cotação. Fonte: B3. ')
     +'É um ranking de dados históricos, não recomendação — retorno passado não garante retorno futuro.</p>';
   t.innerHTML=h;
