@@ -140,7 +140,7 @@ Lista refeita pela montagem (`python app/build.py`) a cada mudança.
 - `473-insiders.js` — Insiders: compras e vendas de controladores, conselheiros e diretores (CVM, Resolução 44) (5 KB)
 - `474-valuation-qualidade-aluguel.js` (13 KB)
 - `475-ranking.js` — ranking (6 KB)
-- `476-etfs-internacionais.js` — ETFs internacionais (EUA): ranking por categoria (robô eua → eua/etf.json) (4 KB)
+- `476-etfs-internacionais.js` — ETFs internacionais (EUA): ranking por categoria (robô eua → eua/etf.json) (8 KB)
 - `477-panorama-dos-fiis.js` — Bolsa › FIIs: panorama dos fundos imobiliários, Fiagros e FI-Infra por segmento, descontos e prêmio sobre o Tesouro IPCA+ (8 KB)
 - `478-estrategias.js` (14 KB)
 - `479-opcoes-e-setores.js` — Opções (volatilidade implícita e puts ÷ calls, robô scripts/opcoes.py) e mapa setorial com força relativa (5 KB)

@@ -1,4 +1,7 @@
-/* ---------- ETFs internacionais (EUA): ranking por categoria (robô eua → eua/etf.json) */
+/* ---------- ETFs: ranking por categoria, com nota e quartil (Brasil = ativos/idx.json; Internacional = eua/etf.json)
+   Nota 0–100: retorno (12m e 36m) + retorno por unidade de risco (retorno ÷ volatilidade) + resiliência (perda máxima),
+   comparada entre todos os ETFs do mesmo mercado. Quartil: posição dentro da categoria (1º = 25% melhores), como nos fundos.
+   É estatística de histórico, não recomendação. */
 const ETFI={d:null,load:null,err:null};
 function etfiBoot(){
   if(ETFI.d||ETFI.load)return ETFI.load;ETFI.err=null;
@@ -14,32 +17,92 @@ function etfiCatOpts(){
   D.rows.forEach(r=>{const i=cats.indexOf(r[C.cat]);if(i>=0)cnt.set(i,(cnt.get(i)||0)+1)});
   return cats.map((n,i)=>[i,n+" ("+(cnt.get(i)||0)+")"]).filter(([i])=>cnt.get(i));
 }
-function etfiCell(r,C,c){
-  if(c==="t")return '<b>'+esc(r[C.t])+'</b><small>'+esc(r[C.nome]||"")+'</small>';
-  if(c==="cat")return '<small>'+esc(r[C.cat]||"")+'</small>';
-  if(c==="preco"){const v=r[C.preco];return v!=null?'US$ '+fx(v,2):'—';}
-  if(c==="v12"){const v=r[C.v12];return v!=null?fx(v,2)+'%':'—';}
-  return fnPct(r[C[c]]);
+/* percentil (0..1) de um valor dentro de uma lista; maior valor = maior percentil (midrank para empates) */
+function etfPct(vals){
+  const s=vals.filter(x=>x!=null&&isFinite(x)).slice().sort((a,b)=>a-b);
+  return v=>{if(v==null||!isFinite(v)||s.length<2)return s.length?0.5:null;
+    let lo=0;while(lo<s.length&&s[lo]<v)lo++;let hi=lo;while(hi<s.length&&s[hi]===v)hi++;
+    return ((lo+hi-1)/2)/(s.length-1)};
 }
-function atRkTableInt(){
-  const t=$("atRkT");if(!t)return;const rk=AT.rk,D=ETFI.d;
-  if(!D){
-    if(ETFI.err)t.innerHTML='<p class="warn">Os ETFs internacionais ainda não estão disponíveis ('+esc(ETFI.err.message||ETFI.err)+'). O robô da Bolsa americana monta esta lista uma vez por dia; tente de novo mais tarde.</p>';
-    else{t.innerHTML='<p class="sub">Carregando ETFs internacionais…</p>';etfiBoot();}
+/* nota (percentis no mercado todo) e quartil (dentro da categoria) */
+function etfScoreAndQuartile(recs){
+  const rv=r=>(r.v12!=null&&r.v12>0&&r.r12!=null)?r.r12/r.v12:null;
+  const pR12=etfPct(recs.map(r=>r.r12)),pR36=etfPct(recs.map(r=>r.r36)),pRA=etfPct(recs.map(rv)),pDD=etfPct(recs.map(r=>r.dd));
+  recs.forEach(r=>{
+    const parts=[],w=[];
+    const a=pR12(r.r12),b=pR36(r.r36),ret=[a,b].filter(x=>x!=null);
+    if(ret.length){parts.push(ret.reduce((s,x)=>s+x,0)/ret.length);w.push(0.45)}
+    const ra=pRA(rv(r));if(ra!=null){parts.push(ra);w.push(0.35)}
+    const dd=pDD(r.dd);if(dd!=null){parts.push(dd);w.push(0.20)}
+    const sw=w.reduce((s,x)=>s+x,0);
+    r.nota=sw>0?Math.round(parts.reduce((s,x,i)=>s+x*w[i],0)/sw*100):null;
+  });
+  const G=new Map();recs.forEach(r=>{(G.get(r.cat)||G.set(r.cat,[]).get(r.cat)).push(r)});
+  G.forEach(L=>{const v=L.filter(r=>r.nota!=null).sort((a,b)=>b.nota-a.nota),n=v.length;
+    L.forEach(r=>r.q=null);if(n>=4)v.forEach((r,i)=>{r.q=Math.min(4,Math.floor(i/n*4)+1)})});
+}
+/* Brasil: todos os ETFs do idx.json (campos já calculados pelo robô) */
+function etfNormBr(){
+  const I=AT.idx,C=AT.C;if(!I)return [];
+  return I.rows.filter(r=>r[C.tipo]==="ETF").map(r=>({
+    t:r[0],nome:r[1],catIdx:r[C.setor],cat:I.setores[r[C.setor]]||"Outros",moeda:"R$",
+    preco:r[C.preco],r1m:r[C.r1m],r6m:null,ra:r[C.ra],r12:r[C.r12],r36:r[C.r36],
+    v12:r[C.v12],dd:r[C.dd36],dy:r[C.dy],liq:r[C.liq]}));
+}
+/* Internacional: eua/etf.json */
+function etfNormInt(){
+  const D=ETFI.d;if(!D)return [];const C={};D.cols.forEach((n,k)=>C[n]=k);const cats=D.cats||[];
+  return D.rows.map(r=>({
+    t:r[C.t],nome:r[C.nome],catIdx:cats.indexOf(r[C.cat]),cat:r[C.cat],moeda:"US$",
+    preco:r[C.preco],r1m:r[C.r1m],r6m:r[C.r6m],ra:r[C.ra],r12:r[C.r12],r36:r[C.r36],
+    v12:r[C.v12],dd:r[C.dd],dy:null,liq:null}));
+}
+function etfQBadge(q){return q?'<span class="fnq fnq'+q+'">'+q+'º</span>':'—';}
+function etfNota(n){if(n==null)return '—';const c=n>=75?'hi':n>=50?'md':'';return '<div class="pbar '+c+'"><i style="width:'+n+'%"></i></div><small>'+n+'</small>';}
+function etfRender(market){
+  const t=$("atRkT");if(!t)return;const rk=AT.rk;
+  let recs=market==="int"?etfNormInt():etfNormBr();
+  if(!recs.length){
+    if(market==="int"){
+      if(ETFI.err)t.innerHTML='<p class="warn">Os ETFs internacionais ainda não estão disponíveis ('+esc(ETFI.err.message||ETFI.err)+'). O robô da Bolsa americana monta esta lista uma vez por dia; tente de novo mais tarde.</p>';
+      else{t.innerHTML='<p class="sub">Carregando ETFs internacionais…</p>';etfiBoot();}
+    }else t.innerHTML='<p class="sub">Nenhum ETF na base.</p>';
     return;
   }
-  const C={};D.cols.forEach((n,k)=>C[n]=k);const cats=D.cats||[];
+  etfScoreAndQuartile(recs);
   const tx=fnNorm(rk.txt).split(/\s+/).filter(Boolean);
-  let L=D.rows.filter(r=>{
-    if(rk.setorI!==""&&String(cats.indexOf(r[C.cat]))!==String(rk.setorI))return false;
-    if(tx.length){const sk=fnNorm(r[C.t]+" "+(r[C.nome]||"")+" "+(r[C.cat]||""));if(!tx.every(w=>sk.includes(w)))return false;}
+  const catSel=market==="int"?rk.setorI:rk.setor;
+  let L=recs.filter(r=>{
+    if(market==="int"){if(catSel!==""&&String(r.catIdx)!==String(catSel))return false;}
+    else{if(catSel!==""&&r.catIdx!==+catSel)return false;if((r.liq||0)<+rk.liq)return false;}
+    if(tx.length){const sk=fnNorm(r.t+" "+(r.nome||"")+" "+(r.cat||""));if(!tx.every(w=>sk.includes(w)))return false;}
     return true;});
-  const k=C[rk.sort]!=null?C[rk.sort]:C.r12,d=rk.dir;
-  L=L.slice().sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return typeof x==="string"?d*x.localeCompare(y):d*(x-y)});
-  const cols=[["t","ETF"],["cat","Categoria"],["preco","Preço (US$)"],["r1m","1m"],["r6m","6m"],["ra","Ano"],["r12","12m"],["r36","36m"],["v12","Vol. 12m"],["dd","Perda máx."]];
-  const cls=c=>["r1m","r6m","ra","r12","r36","v12","dd"].includes(c)?"c-ph":"";
-  let h='<p class="sub" style="margin:8px 0 4px">'+fx(L.length,0)+' ETFs internacionais'+(D.dt?' · cotações até '+esc(D.dt):'')+'.</p><div class="tablewrap" style="max-height:none"><table class="ctab fnrk"><thead><tr><th>#</th>'+cols.map(([c,l])=>'<th data-atsort="'+c+'" class="'+cls(c)+'"'+(c==="t"||c==="cat"?' style="text-align:left"':'')+'>'+l+(rk.sort===c?(rk.dir<0?' ▾':' ▴'):'')+'</th>').join("")+'</tr></thead><tbody>';
-  L.slice(0,rk.n).forEach((r,j)=>{h+='<tr><td><small>'+(j+1)+'</small></td>'+cols.map(([c])=>'<td class="'+cls(c)+(c==="t"||c==="cat"?' tw" style="text-align:left;min-width:120px':'')+'">'+etfiCell(r,C,c)+'</td>').join("")+'</tr>'});
-  h+='</tbody></table></div>'+(L.length>rk.n?'<button type="button" class="btn sec" data-atmore="1" style="margin-top:10px">Mostrar mais 50</button>':'')+'<p class="sub" style="font-size:.8rem;margin-top:6px">ETFs listados nos EUA, por categoria. Retornos pela cotação (sem dividendos), em dólar; volatilidade anualizada e perda máxima (drawdown) pelo histórico diário. Fonte: Stooq (cotações com atraso). É um ranking de dados históricos, não recomendação — retorno passado não garante retorno futuro.</p>';
+  const key=rk.sort,d=rk.dir;
+  L=L.sort((a,b)=>{const x=a[key],y=b[key];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return typeof x==="string"?d*x.localeCompare(y):d*(x-y)});
+  const cols=market==="int"
+    ?[["t","ETF"],["cat","Categoria"],["preco","Preço"],["r1m","1m"],["r6m","6m"],["ra","Ano"],["r12","12m"],["r36","36m"],["v12","Vol."],["dd","Perda máx."],["nota","Nota"],["q","Quartil"]]
+    :[["t","ETF"],["cat","Categoria"],["preco","Preço"],["ra","Ano"],["r12","12m"],["r36","36m"],["dy","DY"],["v12","Vol."],["dd","Perda máx."],["nota","Nota"],["q","Quartil"]];
+  const esq=c=>c==="t"||c==="cat";
+  const cell=(r,c)=>{
+    if(c==="t")return (market==="br"?'<button type="button" class="link fnnm" data-atopen="'+esc(r.t)+'">'+esc(r.t)+'</button>':'<b>'+esc(r.t)+'</b>')+'<small>'+esc(r.nome||"")+'</small>';
+    if(c==="cat")return '<small>'+esc(r.cat||"")+'</small>';
+    if(c==="preco")return r.preco!=null?r.moeda+' '+fx(r.preco,2):'—';
+    if(c==="v12")return r.v12!=null?fx(r.v12,2)+'%':'—';
+    if(c==="dy")return r.dy!=null?fx(r.dy,2)+'%':'—';
+    if(c==="nota")return etfNota(r.nota);
+    if(c==="q")return etfQBadge(r.q);
+    return fnPct(r[c]);
+  };
+  let h='<p class="sub" style="margin:8px 0 4px">'+fx(L.length,0)+' ETFs'+(market==="int"&&ETFI.d&&ETFI.d.dt?' · cotações até '+esc(ETFI.d.dt):'')+'. Ordene pela coluna; a Nota e o Quartil apontam os destaques de cada categoria.</p><div class="tablewrap" style="max-height:none"><table class="ctab fnrk"><thead><tr><th>#</th>'
+    +cols.map(([c,l])=>'<th data-atsort="'+c+'"'+(esq(c)?' style="text-align:left"':' class="c-ph"')+'>'+l+(rk.sort===c?(rk.dir<0?' ▾':' ▴'):'')+'</th>').join("")+(market==="br"?'<th></th>':'')+'</tr></thead><tbody>';
+  L.slice(0,rk.n).forEach((r,j)=>{h+='<tr><td><small>'+(j+1)+'</small></td>'
+    +cols.map(([c])=>'<td'+(esq(c)?' class="tw" style="text-align:left;min-width:120px"':' class="c-ph"')+'>'+cell(r,c)+'</td>').join("")
+    +(market==="br"?'<td><button type="button" class="link" data-atcmp="'+esc(r.t)+'">'+(AT.cmp.includes(r.t)?'✓':'+')+'</button></td>':'')+'</tr>'});
+  h+='</tbody></table></div>'+(L.length>rk.n?'<button type="button" class="btn sec" data-atmore="1" style="margin-top:10px">Mostrar mais 50</button>':'')
+    +'<p class="sub" style="font-size:.8rem;margin-top:6px"><b>Nota (0–100):</b> combina retorno (12m e 36m), retorno por unidade de risco (retorno ÷ volatilidade) e perda máxima, comparada entre todos os ETFs '+(market==="int"?'internacionais':'brasileiros')+'. <b>Quartil:</b> posição dentro da categoria (1º = 25% melhores), calculado quando a categoria tem ao menos 4 ETFs. '
+    +(market==="int"?'Retornos pela cotação (sem dividendos), em dólar. Fonte: Stooq (com atraso). ':'Retornos com proventos; DY = proventos de 12 meses ÷ cotação. Fonte: B3. ')
+    +'É um ranking de dados históricos, não recomendação — retorno passado não garante retorno futuro.</p>';
   t.innerHTML=h;
 }
+function atRkTableInt(){etfRender("int");}
+function atRkTableEtfBr(){etfRender("br");}

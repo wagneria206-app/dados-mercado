@@ -20,7 +20,7 @@ function atRk(){
   atRkTable();
 }
 function atRkTable(){
-  if(AT.rk.tipo==="ETF"&&AT.rk.etfm==="int")return atRkTableInt();
+  if(AT.rk.tipo==="ETF")return AT.rk.etfm==="int"?atRkTableInt():atRkTableEtfBr();
   const t=$("atRkT");if(!t)return;const I=AT.idx,C=AT.C,rk=AT.rk,tx=fnNorm(rk.txt).split(/\s+/).filter(Boolean);
   const L=[];I.rows.forEach((r,j)=>{if(rk.tipo&&r[C.tipo]!==rk.tipo)return;if(rk.setor!==""&&r[C.setor]!==+rk.setor)return;if(r[C.tipo]!=="Tesouro Direto"&&(r[C.liq]||0)<+rk.liq)return;if(tx.length&&!tx.every(w=>AT.sk[j].includes(w)))return;if(rk.vis==="tec"&&!tecFiltro(r,C,rk.sin))return;L.push(r)});
   const k=C[rk.sort],d=rk.dir;L.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return typeof x==="string"?d*x.localeCompare(y):d*(x-y)});
