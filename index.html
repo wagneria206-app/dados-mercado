@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-eOCgQJkcJeynM7ItVT/d2HaKoLVcd/mWrT/H7DqYJ3k='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-DJoOMJykCQfZZlD7C04DWBGjFzrexzXfwZSR2e7mupM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4486,7 +4486,7 @@ document.addEventListener("click",e=>{const g=s=>e.target.closest&&e.target.clos
 /* ===== Bolsa: ações, units, FIIs, Fiagros, ETFs e BDRs (B3 e CVM) ===== */
 const AT_URL=DADOS_RAIZ+"ativos/";
 const AT={idx:null,C:null,sk:null,T:null,cal:null,L:null,files:new Map(),load:null,err:null,cur:null,q:"",pview:"ret",cmp:[],
-  rk:{tipo:"Ação",setor:"",liq:1e6,txt:"",sort:"liq",dir:-1,n:50,vis:"fund",sin:""}};
+  rk:{tipo:"Ação",setor:"",liq:1e6,txt:"",sort:"liq",dir:-1,n:50,vis:"fund",sin:"",etfm:"br",setorI:""}};
 try{const c=JSON.parse(localStorage.getItem("atCmp")||"[]");if(Array.isArray(c))AT.cmp=c.slice(0,25)}catch(e){}
 try{const r=JSON.parse(localStorage.getItem("atRk")||"null");if(r&&typeof r==="object")Object.assign(AT.rk,r,{n:50})}catch(e){}
 function atSave(){const j=JSON.stringify(AT.cmp);try{if(j!==localStorage.getItem("atCmp")){localStorage.setItem("cmpAt",String(Date.now()));if(typeof syncMark==="function")setTimeout(syncMark,0)}localStorage.setItem("atCmp",j);localStorage.setItem("atRk",JSON.stringify(AT.rk))}catch(e){}}
@@ -4948,15 +4948,21 @@ const AT_RKCOLS={
   out:[["t","Ativo",""],["preco","Preço",""],["d1","Dia","c-ph"],["ra","Ano",""],["r12","12m",""],["r36","36m","c-ph"],["v12","Vol. 12m","c-ph"],["dd36","Perda máx. 36m","c-ph"],["beta","Beta","c-ph"],["liq","Liquidez/dia",""]]};
 function atRk(){
   const f=$("atRkF");if(!f)return;const I=AT.idx,C=AT.C,rk=AT.rk;
+  const etfInt=rk.tipo==="ETF"&&rk.etfm==="int";
   const tipos=[...new Set(I.rows.map(r=>r[C.tipo]))].sort();const set=new Map();I.rows.forEach(r=>{if((rk.tipo===""||r[C.tipo]===rk.tipo)&&I.setores[r[C.setor]])set.set(r[C.setor],(set.get(r[C.setor])||0)+1)});
   const sel=(id,lab,opts,v)=>'<div class="field"><label for="'+id+'">'+lab+'</label><select id="'+id+'" data-atrk="'+id+'">'+opts.map(([a,b])=>'<option value="'+esc(a)+'"'+(String(a)===String(v)?' selected':'')+'>'+esc(b)+'</option>').join("")+'</select></div>';
-  f.innerHTML='<div class="fnfilt">'+sel("arTipo","Tipo",[["","Todos"]].concat(tipos.map(x=>[x,x])),rk.tipo)+sel("arSet",rk.tipo==="ETF"?"Categoria do ETF":"Setor ou segmento",[["","Todos"]].concat([...set.entries()].sort((a,b)=>I.setores[a[0]].localeCompare(I.setores[b[0]])).map(([j,n])=>[j,I.setores[j]+" ("+n+")"])),rk.setor)
-    +sel("arLiq","Liquidez mínima por dia",[[0,"Qualquer"],[1e5,"R$ 100 mil"],[1e6,"R$ 1 milhão"],[1e7,"R$ 10 milhões"],[5e7,"R$ 50 milhões"]],rk.liq)
-    +(AT.C.tend!=null?sel("arVis","Visão",[["fund","Retorno e fundamentos"],["tec","Análise técnica"]],rk.vis||"fund")+(rk.vis==="tec"?sel("arSin","Sinal técnico",TEC_SINAIS,rk.sin||""):""):"")
+  const mkt=rk.tipo==="ETF"?sel("arEtfMkt","Mercado",[["br","Brasil (B3)"],["int","Internacional (EUA)"]],rk.etfm||"br"):"";
+  const catSel=etfInt
+    ?sel("arSetI","Categoria do ETF",[["","Todas"]].concat(etfiCatOpts()),rk.setorI)
+    :sel("arSet",rk.tipo==="ETF"?"Categoria do ETF":"Setor ou segmento",[["","Todos"]].concat([...set.entries()].sort((a,b)=>I.setores[a[0]].localeCompare(I.setores[b[0]])).map(([j,n])=>[j,I.setores[j]+" ("+n+")"])),rk.setor);
+  f.innerHTML='<div class="fnfilt">'+sel("arTipo","Tipo",[["","Todos"]].concat(tipos.map(x=>[x,x])),rk.tipo)+mkt+catSel
+    +(etfInt?"":sel("arLiq","Liquidez mínima por dia",[[0,"Qualquer"],[1e5,"R$ 100 mil"],[1e6,"R$ 1 milhão"],[1e7,"R$ 10 milhões"],[5e7,"R$ 50 milhões"]],rk.liq))
+    +(!etfInt&&AT.C.tend!=null?sel("arVis","Visão",[["fund","Retorno e fundamentos"],["tec","Análise técnica"]],rk.vis||"fund")+(rk.vis==="tec"?sel("arSin","Sinal técnico",TEC_SINAIS,rk.sin||""):""):"")
     +'<div class="field"><label for="arTxt">Código ou nome</label><input id="arTxt" value="'+esc(rk.txt)+'" autocomplete="off"></div></div>';
   atRkTable();
 }
 function atRkTable(){
+  if(AT.rk.tipo==="ETF"&&AT.rk.etfm==="int")return atRkTableInt();
   const t=$("atRkT");if(!t)return;const I=AT.idx,C=AT.C,rk=AT.rk,tx=fnNorm(rk.txt).split(/\s+/).filter(Boolean);
   const L=[];I.rows.forEach((r,j)=>{if(rk.tipo&&r[C.tipo]!==rk.tipo)return;if(rk.setor!==""&&r[C.setor]!==+rk.setor)return;if(r[C.tipo]!=="Tesouro Direto"&&(r[C.liq]||0)<+rk.liq)return;if(tx.length&&!tx.every(w=>AT.sk[j].includes(w)))return;if(rk.vis==="tec"&&!tecFiltro(r,C,rk.sin))return;L.push(r)});
   const k=C[rk.sort],d=rk.dir;L.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return typeof x==="string"?d*x.localeCompare(y):d*(x-y)});
@@ -4972,6 +4978,51 @@ function atRkTable(){
 
 function atCmpToggle(k){const i=AT.cmp.indexOf(k);if(i>=0)AT.cmp.splice(i,1);else{if(AT.cmp.length>=CMP_MAX){alertLite("O comparador aceita até "+CMP_MAX+" ativos. Remova um para incluir outro.");return}AT.cmp.push(k)}atSave()}
 
+/* ---------- ETFs internacionais (EUA): ranking por categoria (robô eua → eua/etf.json) */
+const ETFI={d:null,load:null,err:null};
+function etfiBoot(){
+  if(ETFI.d||ETFI.load)return ETFI.load;ETFI.err=null;
+  ETFI.load=euGet("etf.json").then(j=>{ETFI.d=j&&j.rows?j:{cols:[],cats:[],rows:[]};ETFI.load=null;
+    if(activeMod==="ar"&&AT.rk.tipo==="ETF"&&AT.rk.etfm==="int")atRk();
+  }).catch(e=>{ETFI.err=e;ETFI.load=null;
+    if(activeMod==="ar"&&AT.rk.tipo==="ETF"&&AT.rk.etfm==="int")atRkTable();});
+  return ETFI.load;
+}
+function etfiCatOpts(){
+  const D=ETFI.d;if(!D){etfiBoot();return [];}
+  const cats=D.cats||[],C={};D.cols.forEach((n,k)=>C[n]=k);const cnt=new Map();
+  D.rows.forEach(r=>{const i=cats.indexOf(r[C.cat]);if(i>=0)cnt.set(i,(cnt.get(i)||0)+1)});
+  return cats.map((n,i)=>[i,n+" ("+(cnt.get(i)||0)+")"]).filter(([i])=>cnt.get(i));
+}
+function etfiCell(r,C,c){
+  if(c==="t")return '<b>'+esc(r[C.t])+'</b><small>'+esc(r[C.nome]||"")+'</small>';
+  if(c==="cat")return '<small>'+esc(r[C.cat]||"")+'</small>';
+  if(c==="preco"){const v=r[C.preco];return v!=null?'US$ '+fx(v,2):'—';}
+  if(c==="v12"){const v=r[C.v12];return v!=null?fx(v,2)+'%':'—';}
+  return fnPct(r[C[c]]);
+}
+function atRkTableInt(){
+  const t=$("atRkT");if(!t)return;const rk=AT.rk,D=ETFI.d;
+  if(!D){
+    if(ETFI.err)t.innerHTML='<p class="warn">Os ETFs internacionais ainda não estão disponíveis ('+esc(ETFI.err.message||ETFI.err)+'). O robô da Bolsa americana monta esta lista uma vez por dia; tente de novo mais tarde.</p>';
+    else{t.innerHTML='<p class="sub">Carregando ETFs internacionais…</p>';etfiBoot();}
+    return;
+  }
+  const C={};D.cols.forEach((n,k)=>C[n]=k);const cats=D.cats||[];
+  const tx=fnNorm(rk.txt).split(/\s+/).filter(Boolean);
+  let L=D.rows.filter(r=>{
+    if(rk.setorI!==""&&String(cats.indexOf(r[C.cat]))!==String(rk.setorI))return false;
+    if(tx.length){const sk=fnNorm(r[C.t]+" "+(r[C.nome]||"")+" "+(r[C.cat]||""));if(!tx.every(w=>sk.includes(w)))return false;}
+    return true;});
+  const k=C[rk.sort]!=null?C[rk.sort]:C.r12,d=rk.dir;
+  L=L.slice().sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return typeof x==="string"?d*x.localeCompare(y):d*(x-y)});
+  const cols=[["t","ETF"],["cat","Categoria"],["preco","Preço (US$)"],["r1m","1m"],["r6m","6m"],["ra","Ano"],["r12","12m"],["r36","36m"],["v12","Vol. 12m"],["dd","Perda máx."]];
+  const cls=c=>["r1m","r6m","ra","r12","r36","v12","dd"].includes(c)?"c-ph":"";
+  let h='<p class="sub" style="margin:8px 0 4px">'+fx(L.length,0)+' ETFs internacionais'+(D.dt?' · cotações até '+esc(D.dt):'')+'.</p><div class="tablewrap" style="max-height:none"><table class="ctab fnrk"><thead><tr><th>#</th>'+cols.map(([c,l])=>'<th data-atsort="'+c+'" class="'+cls(c)+'"'+(c==="t"||c==="cat"?' style="text-align:left"':'')+'>'+l+(rk.sort===c?(rk.dir<0?' ▾':' ▴'):'')+'</th>').join("")+'</tr></thead><tbody>';
+  L.slice(0,rk.n).forEach((r,j)=>{h+='<tr><td><small>'+(j+1)+'</small></td>'+cols.map(([c])=>'<td class="'+cls(c)+(c==="t"||c==="cat"?' tw" style="text-align:left;min-width:120px':'')+'">'+etfiCell(r,C,c)+'</td>').join("")+'</tr>'});
+  h+='</tbody></table></div>'+(L.length>rk.n?'<button type="button" class="btn sec" data-atmore="1" style="margin-top:10px">Mostrar mais 50</button>':'')+'<p class="sub" style="font-size:.8rem;margin-top:6px">ETFs listados nos EUA, por categoria. Retornos pela cotação (sem dividendos), em dólar; volatilidade anualizada e perda máxima (drawdown) pelo histórico diário. Fonte: Stooq (cotações com atraso). É um ranking de dados históricos, não recomendação — retorno passado não garante retorno futuro.</p>';
+  t.innerHTML=h;
+}
 /* ---------- Bolsa › FIIs: panorama dos fundos imobiliários, Fiagros e FI-Infra por segmento, descontos e prêmio sobre o Tesouro IPCA+ */
 const FII_ST={tipo:"FII",liq:5e5};
 function fiiMed(a){const v=a.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y);if(!v.length)return null;const m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2}
@@ -5172,7 +5223,10 @@ document.addEventListener("click",e=>{
   if((x=g("data-atmore"))){AT.rk.n+=50;atRkTable();return}
   if((x=g("data-atrkcat"))){const [tp,st]=x.dataset.atrkcat.split("|");Object.assign(AT.rk,{tipo:tp,setor:st,txt:"",n:50,sort:"r12",dir:-1,liq:1e5});atSave();setMod("ar");return}
 });
-document.addEventListener("change",e=>{const t=e.target;if(!(t&&t.dataset&&t.dataset.atrk))return;const m={arTipo:"tipo",arSet:"setor",arLiq:"liq",arVis:"vis",arSin:"sin"}[t.id];AT.rk[m]=t.value;if(m==="tipo")AT.rk.setor="";if(m==="vis"&&t.value==="fund")AT.rk.sin="";AT.rk.n=50;atSave();if(m==="tipo"||m==="vis")atRk();else atRkTable()});
+const ETFI_SORTS=["t","preco","r1m","r6m","ra","r12","r36","v12","dd"];
+document.addEventListener("change",e=>{const t=e.target;if(!(t&&t.dataset&&t.dataset.atrk))return;const m={arTipo:"tipo",arSet:"setor",arLiq:"liq",arVis:"vis",arSin:"sin",arEtfMkt:"etfm",arSetI:"setorI"}[t.id];AT.rk[m]=t.value;if(m==="tipo")AT.rk.setor="";if(m==="vis"&&t.value==="fund")AT.rk.sin="";
+  if(m==="etfm"){AT.rk.setorI="";if(t.value==="int"&&!ETFI_SORTS.includes(AT.rk.sort)){AT.rk.sort="r12";AT.rk.dir=-1}}
+  AT.rk.n=50;atSave();if(m==="tipo"||m==="vis"||m==="etfm")atRk();else atRkTable()});
 let AT_QT=null;
 document.addEventListener("input",e=>{
   const t=e.target;if(!t||!AT.idx)return;
