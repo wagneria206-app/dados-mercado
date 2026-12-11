@@ -106,3 +106,28 @@ function etfRender(market){
 }
 function atRkTableInt(){etfRender("int");}
 function atRkTableEtfBr(){etfRender("br");}
+
+/* ---------- FIIs/Fiagros/FI-Infra: nota (0–100) e quartil por segmento (mesmo padrão dos fundos e ETFs)
+   Nota equilibrada: retorno total 12m (30%), retorno por unidade de risco (20%), DY (20%), perda máxima (15%),
+   P/VP (15%, extremos clampados para não premiar fundo descontado por problema). Calculada entre todos os fundos listados.
+   Quartil: posição no segmento (1º = 25% melhores), quando o segmento tem ao menos 8 fundos. */
+let AT_FIIQN=-1;
+function atFiiScore(){
+  const I=AT.idx,C=AT.C;if(!I||AT_FIIQN===I.rows.length)return;
+  if(C.nota==null){C.nota=I.cols.length;C.q=I.cols.length+1}
+  const F=I.rows.filter(r=>AT_FUNDO.has(r[C.tipo]));
+  const rv=r=>(r[C.v12]!=null&&r[C.v12]>0&&r[C.r12]!=null)?r[C.r12]/r[C.v12]:null;
+  const clampPvp=v=>v==null?null:-Math.min(1.3,Math.max(0.6,v));   // menor P/VP = melhor; extremos clampados
+  const pR12=etfPct(F.map(r=>r[C.r12])),pRA=etfPct(F.map(rv)),pDY=etfPct(F.map(r=>r[C.dy])),pDD=etfPct(F.map(r=>r[C.dd36])),pPVP=etfPct(F.map(r=>clampPvp(r[C.pvp])));
+  I.rows.forEach(r=>{r[C.nota]=null;r[C.q]=null});
+  F.forEach(r=>{const parts=[],w=[];
+    const a=pR12(r[C.r12]);if(a!=null){parts.push(a);w.push(0.30)}
+    const b=pRA(rv(r));if(b!=null){parts.push(b);w.push(0.20)}
+    const c=pDY(r[C.dy]);if(c!=null){parts.push(c);w.push(0.20)}
+    const d=pDD(r[C.dd36]);if(d!=null){parts.push(d);w.push(0.15)}
+    const e=pPVP(clampPvp(r[C.pvp]));if(e!=null){parts.push(e);w.push(0.15)}
+    const sw=w.reduce((s,x)=>s+x,0);r[C.nota]=sw>0?Math.round(parts.reduce((s,x,i)=>s+x*w[i],0)/sw*100):null;});
+  const G=new Map();F.forEach(r=>{const g=r[C.setor];(G.get(g)||G.set(g,[]).get(g)).push(r)});
+  G.forEach(L=>{const v=L.filter(r=>r[C.nota]!=null).sort((a,b)=>b[C.nota]-a[C.nota]),n=v.length;if(n>=8)v.forEach((r,i)=>{r[C.q]=Math.min(4,Math.floor(i/n*4)+1)})});
+  AT_FIIQN=I.rows.length;
+}
