@@ -13,6 +13,7 @@ import csv
 import datetime as dt
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -579,6 +580,110 @@ def metricas(e, q):
     return m
 
 
+# ------------------------------------------------------------------ ETFs dos EUA (Stooq)
+# Universo curado de ETFs americanos líquidos, por categoria (mesma lógica de categorias do lado BR).
+# O Stooq dá o histórico diário gratuito de cada um pelo símbolo {ticker}.us (ex.: spy.us).
+ETF_EUA = {
+    "Índice amplo": [("SPY", "SPDR S&P 500"), ("VOO", "Vanguard S&P 500"), ("IVV", "iShares Core S&P 500"),
+                     ("VTI", "Vanguard Total US Market"), ("DIA", "SPDR Dow Jones")],
+    "Tecnologia": [("QQQ", "Invesco Nasdaq-100"), ("XLK", "Technology Select SPDR"), ("VGT", "Vanguard Info Tech"),
+                   ("SMH", "VanEck Semicondutores"), ("SOXX", "iShares Semicondutores")],
+    "Setorial": [("XLF", "Financeiro SPDR"), ("XLE", "Energia SPDR"), ("XLV", "Saúde SPDR"),
+                 ("XLY", "Consumo Discricionário SPDR"), ("XLP", "Consumo Básico SPDR"), ("XLI", "Indústria SPDR"),
+                 ("XLU", "Utilities SPDR"), ("XLB", "Materiais SPDR"), ("XLC", "Comunicações SPDR")],
+    "Dividendos": [("SCHD", "Schwab US Dividend"), ("VYM", "Vanguard High Dividend"), ("VIG", "Vanguard Div Appreciation"),
+                   ("DVY", "iShares Select Dividend"), ("NOBL", "ProShares Dividend Aristocrats")],
+    "Small caps": [("IWM", "iShares Russell 2000"), ("VB", "Vanguard Small-Cap"), ("IJR", "iShares Core S&P Small-Cap")],
+    "Internacional / Global": [("VEA", "Vanguard Mercados Desenvolvidos"), ("VWO", "Vanguard Emergentes"),
+                               ("EFA", "iShares MSCI EAFE"), ("EEM", "iShares MSCI Emergentes"),
+                               ("VXUS", "Vanguard Total Internacional"), ("ACWI", "iShares MSCI ACWI"),
+                               ("IEMG", "iShares Core Emergentes")],
+    "Países / Regiões": [("EWZ", "iShares MSCI Brasil"), ("FXI", "iShares China Large-Cap"), ("MCHI", "iShares MSCI China"),
+                         ("EWJ", "iShares MSCI Japão"), ("INDA", "iShares MSCI Índia"), ("EWG", "iShares MSCI Alemanha")],
+    "Renda fixa": [("AGG", "iShares Core US Aggregate Bond"), ("BND", "Vanguard Total Bond"), ("TLT", "iShares Tesouro 20+ anos"),
+                   ("IEF", "iShares Tesouro 7-10 anos"), ("SHY", "iShares Tesouro 1-3 anos"), ("LQD", "iShares Corp Grau de Inv."),
+                   ("HYG", "iShares Corp High Yield"), ("TIP", "iShares TIPS (inflação)"), ("BIL", "SPDR T-Bill 1-3 meses")],
+    "Ouro / Commodities": [("GLD", "SPDR Ouro"), ("IAU", "iShares Ouro"), ("GLDM", "SPDR Ouro MiniShares"),
+                           ("SLV", "iShares Prata"), ("DBC", "Invesco Commodities"), ("USO", "US Oil Fund")],
+    "Imobiliário (REITs)": [("VNQ", "Vanguard Real Estate"), ("SCHH", "Schwab US REIT"), ("IYR", "iShares US Real Estate")],
+    "Cripto": [("IBIT", "iShares Bitcoin Trust"), ("FBTC", "Fidelity Bitcoin"), ("BITO", "ProShares Bitcoin Strategy")],
+}
+
+
+def _ret_etf(cs, n):
+    return round((cs[-1] / cs[-1 - n] - 1) * 100, 2) if len(cs) > n and cs[-1 - n] else None
+
+
+def _metricas_etf(serie):
+    """De {AAAA-MM-DD: fechamento} para retornos por janela, volatilidade anualizada e drawdown."""
+    ds = sorted(serie)
+    cs = [serie[d] for d in ds]
+    if len(cs) < 30:
+        return None
+    m = {"preco": round(cs[-1], 2), "data": ds[-1]}
+    for nome, n in (("r1m", 21), ("r3m", 63), ("r6m", 126), ("r12", 252), ("r36", 756), ("r60", 1260)):
+        m[nome] = _ret_etf(cs, n)
+    ano = ds[-1][:4]                                  # YTD: último fechamento do ano anterior
+    base = None
+    for d, c in zip(ds, cs):
+        if d[:4] < ano:
+            base = c
+    m["ra"] = round((cs[-1] / base - 1) * 100, 2) if base else None
+    jan = cs[-253:] if len(cs) >= 253 else cs         # volatilidade anualizada (até 252 pregões)
+    rets = [math.log(jan[i] / jan[i - 1]) for i in range(1, len(jan)) if jan[i - 1] > 0 and jan[i] > 0]
+    if len(rets) > 20:
+        md = sum(rets) / len(rets)
+        var = sum((x - md) ** 2 for x in rets) / (len(rets) - 1)
+        m["v12"] = round(var ** 0.5 * (252 ** 0.5) * 100, 2)
+    else:
+        m["v12"] = None
+    jl = cs[-756:] if len(cs) >= 756 else cs          # drawdown máximo (até 36 meses)
+    pico, dd = jl[0], 0.0
+    for c in jl:
+        pico = max(pico, c)
+        if pico > 0:
+            dd = min(dd, c / pico - 1)
+    m["dd"] = round(dd * 100, 2)
+    return m
+
+
+def etfs_eua(ent):
+    """Coleta o histórico de cada ETF no Stooq e monta o índice (uma linha por ETF, com a categoria)."""
+    velho = ler(os.path.join(ent, "etf.json"), {}) or {}
+    vrows = {r[0]: r for r in velho.get("rows", [])} if velho.get("cols") else {}
+    cats = list(ETF_EUA)
+    cols = ["t", "nome", "cat", "preco", "data", "r1m", "r3m", "r6m", "ra", "r12", "r36", "r60", "v12", "dd"]
+    alvo = [(tk, nome, cat) for cat in cats for (tk, nome) in ETF_EUA[cat]]
+
+    def um(x):
+        tk, nome, cat = x
+        if time.time() > LIMITE:
+            return x, None
+        try:
+            return x, _metricas_etf(stooq_idx(f"{tk.lower()}.us"))
+        except Exception as e:  # noqa: BLE001
+            DIAG.setdefault("etf_eua", {})[tk] = str(e)[:120]
+            return x, None
+
+    rows, datas = [], []
+    with cf.ThreadPoolExecutor(4) as ex:
+        for (tk, nome, cat), m in ex.map(um, alvo):
+            if m:
+                rows.append([tk, nome, cat, m["preco"], m["data"], m["r1m"], m["r3m"], m["r6m"],
+                             m["ra"], m["r12"], m["r36"], m["r60"], m["v12"], m["dd"]])
+                datas.append(m["data"])
+            elif tk in vrows:                         # falhou agora: mantém o último bom
+                rows.append(vrows[tk])
+                if len(vrows[tk]) > 4 and vrows[tk][4]:
+                    datas.append(vrows[tk][4])
+    rows.sort(key=lambda r: (cats.index(r[2]) if r[2] in cats else 99,
+                             -(r[9] if r[9] is not None else -1e9)))
+    return {"geradoEm": dt.datetime.now().isoformat(timespec="seconds"),
+            "ts": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z",
+            "dt": max(datas) if datas else None, "cats": cats, "cols": cols, "rows": rows,
+            "fonte": "Stooq (cotações diárias de ETFs listados nos EUA)"}
+
+
 def main(ent, sai):
     os.makedirs(os.path.join(sai, "s"), exist_ok=True)
     # 1) índices
@@ -592,6 +697,17 @@ def main(ent, sai):
         v = ler(os.path.join(ent, "indices.json"), None)
         if v:
             gravar(os.path.join(sai, "indices.json"), v)
+    # 1b) ETFs dos EUA (Stooq): retornos por janela, volatilidade e drawdown, por categoria
+    try:
+        E = etfs_eua(ent)
+        gravar(os.path.join(sai, "etf.json"), E)
+        log("ETFs EUA:", len(E["rows"]), "até", E.get("dt"))
+    except Exception as e:  # noqa: BLE001
+        DIAG["etf_eua"] = str(e)
+        log("ETFs EUA falharam:", e)
+        v = ler(os.path.join(ent, "etf.json"), None)
+        if v:
+            gravar(os.path.join(sai, "etf.json"), v)
     # 2) cotações do dia
     try:
         scr = screener()
