@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-E/m/u8wuz4VsuTLoha6WVyNRNkM8PoGLAsykg7qm5pU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-HprU3XKr+WRa7DFvK0QzlLJg1jQG12NvRDXtDmf0l4A='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4681,14 +4681,24 @@ document.addEventListener("click",e=>{const x=e.target.closest&&e.target.closest
     if(typeof SP_CMP!=="undefined")SP_CMP=null;spSave();alertLite(it.k+" incluído em "+(c.nome||"a carteira atual")+" com peso de "+fx(it.w,1)+"%. Ajuste os pesos em Carteiras e Simulações.");return}
   if(x.dataset.adiario){const k=x.dataset.adiario;setMod("dj");setTimeout(()=>{const i=$("djK");if(i){i.value=k;const t=$("djT");if(t)t.focus()}},80)}});
 function atSinaisHtml(A){ // uma linha por tipo de sinal, no topo da página da ação
-  if(!(A.tipo==="Ação"||A.tipo==="Unit"))return "";const L=[],r=atRow(A.t),C=AT.C;
-  const T=tecCalc(A);if(T)L.push(["Técnica",(T.tend===1?'<span class="pos">tendência de alta</span>':T.tend===-1?'<span class="neg">tendência de baixa</span>':'sem tendência')+(T.IFR!=null?' · IFR '+fx(T.IFR,0)+(T.IFR>=70?' (sobrecomprado)':T.IFR<=30?' (sobrevendido)':''):''),"tecnica"]);
-  try{const V=vqSerie(A);if(V&&A.ind&&A.ind.pl_r>0){const plv=V.pl.map(x=>x[1]).filter(v=>v>0&&v<100),rk=vqRank(plv,A.ind.pl_r);if(rk!=null)L.push(["Valuation","P/L "+fx(A.ind.pl_r,1)+(rk<=25?' · <span class="pos">barato para a própria história</span>':rk>=75?' · <span class="neg">caro para a própria história</span>':' · na faixa normal da própria história')])}}catch(e){}
-  try{const nw=cbNotaLinha(A.t);if(nw)L.push(["Nota WF",nw+' <button type="button" class="link" data-mkgo="vw">o que é</button>'])}catch(e){}
-  if(A.met&&A.met.dy)L.push(["Proventos",fx(A.met.dy,1)+"% em 12 meses"]);
-  if(typeof INS==="object"&&INS.d&&A.cnpj&&INS.d.cias[A.cnpj]){const s=insSaldo(INS.d.cias[A.cnpj],3,["ctl","cons","dir","out"]);if(s.cp||s.vd)L.push(["Insiders (3 meses)",(s.s>=0?'<span class="pos">compraram</span> ':'<span class="neg">venderam</span> ')+fnMoney(Math.abs(s.s))+' líquidos'])}
-  if(typeof AL==="object"&&AL.d&&AL.d.t[A.t]&&A.ind&&A.ind.acoes){const H=AL.d.t[A.t],u=H[H.length-1];L.push(["Aluguel",fx(u[1]/A.ind.acoes*100,2)+"% das ações alugadas"])}
-  if(r&&C.res!=null&&r[C.res])L.push(["Resultado","previsto para "+fdate(Date.parse(r[C.res]+"T00:00:00Z"))]);
+  const ehAcao=A.tipo==="Ação"||A.tipo==="Unit",ehFii=AT_FUNDO.has(A.tipo),ehEtf=A.tipo==="ETF";
+  if(!(ehAcao||ehFii||ehEtf))return "";const L=[],r=atRow(A.t),C=AT.C;
+  if(ehAcao){
+    const T=tecCalc(A);if(T)L.push(["Técnica",(T.tend===1?'<span class="pos">tendência de alta</span>':T.tend===-1?'<span class="neg">tendência de baixa</span>':'sem tendência')+(T.IFR!=null?' · IFR '+fx(T.IFR,0)+(T.IFR>=70?' (sobrecomprado)':T.IFR<=30?' (sobrevendido)':''):''),"tecnica"]);
+    try{const V=vqSerie(A);if(V&&A.ind&&A.ind.pl_r>0){const plv=V.pl.map(x=>x[1]).filter(v=>v>0&&v<100),rk=vqRank(plv,A.ind.pl_r);if(rk!=null)L.push(["Valuation","P/L "+fx(A.ind.pl_r,1)+(rk<=25?' · <span class="pos">barato para a própria história</span>':rk>=75?' · <span class="neg">caro para a própria história</span>':' · na faixa normal da própria história')])}}catch(e){}
+    try{const nw=cbNotaLinha(A.t);if(nw)L.push(["Nota WF",nw+' <button type="button" class="link" data-mkgo="vw">o que é</button>'])}catch(e){}
+    if(A.met&&A.met.dy)L.push(["Proventos",fx(A.met.dy,1)+"% em 12 meses"]);
+    if(typeof INS==="object"&&INS.d&&A.cnpj&&INS.d.cias[A.cnpj]){const s=insSaldo(INS.d.cias[A.cnpj],3,["ctl","cons","dir","out"]);if(s.cp||s.vd)L.push(["Insiders (3 meses)",(s.s>=0?'<span class="pos">compraram</span> ':'<span class="neg">venderam</span> ')+fnMoney(Math.abs(s.s))+' líquidos'])}
+    if(typeof AL==="object"&&AL.d&&AL.d.t[A.t]&&A.ind&&A.ind.acoes){const H=AL.d.t[A.t],u=H[H.length-1];L.push(["Aluguel",fx(u[1]/A.ind.acoes*100,2)+"% das ações alugadas"])}
+    if(r&&C.res!=null&&r[C.res])L.push(["Resultado","previsto para "+fdate(Date.parse(r[C.res]+"T00:00:00Z"))]);
+  }else{ // FII/Fiagro/FI-Infra e ETF brasileiro: Nota WF (mesma escala) e atributos da classe
+    try{const nw=typeof cbFiiNotaLinha==="function"?cbFiiNotaLinha(A.t):null;if(nw)L.push(["Nota WF",nw+' <button type="button" class="link" data-mkgo="vw">o que é</button>'])}catch(e){}
+    if(ehFii){if(r&&C.pvp!=null&&r[C.pvp]!=null)L.push(["P/VP",fx(r[C.pvp],2)+(r[C.pvp]<0.95?' · <span class="pos">desconto sobre o patrimônio</span>':r[C.pvp]>1.05?' · <span class="neg">ágio sobre o patrimônio</span>':'')]);
+      if(A.met&&A.met.dy)L.push(["Rendimento",fx(A.met.dy,1)+"% em 12 meses"])}
+    if(ehEtf&&r&&C.setor!=null&&AT.idx.setores[r[C.setor]])L.push(["Categoria",esc(AT.idx.setores[r[C.setor]])]);
+    if(r&&C.r12!=null&&r[C.r12]!=null)L.push(["Retorno 12m",fx(r[C.r12],1)+"%"]);
+    if(r&&C.v12!=null&&r[C.v12]!=null)L.push(["Volatilidade 12m",fx(r[C.v12],1)+"%"]);
+  }
   const em=acNaCarteira("a",A.t);if(em.length)L.push(["Nas suas carteiras",esc(em.join(", "))]);
   if(L.length<2)return "";
   return '<section class="panel"><div class="label">Sinais em uma olhada</div><div class="tablewrap" style="max-height:none"><table class="ctab"><tbody>'+L.map(x=>'<tr><th style="text-align:left;width:34%">'+x[0]+'</th><td style="text-align:left">'+x[1]+'</td></tr>').join("")+'</tbody></table></div></section>';
@@ -5124,6 +5134,8 @@ function atFiiScore(){
 }
 /* Nota WF de um fundo listado (FII/Fiagro/FI-Infra) ou ETF brasileiro pelo código (para o cérebro e a análise de carteira); null se não aplicável ou sem base */
 function cbFiiNota(t){if(typeof AT!=="object"||!AT.idx)return null;try{atFiiScore()}catch(e){return null}const C=AT.C,r=typeof atRow==="function"&&atRow(t);return r&&C.nota!=null&&(AT_FUNDO.has(r[C.tipo])||r[C.tipo]==="ETF")&&r[C.nota]!=null?r[C.nota]:null}
+/* linha da Nota WF de um FII/ETF para a barra de sinais da página do ativo (nota colorida + quartil na categoria) */
+function cbFiiNotaLinha(t){const n=cbFiiNota(t);if(n==null)return null;const C=AT.C,r=typeof atRow==="function"&&atRow(t),q=r&&C.q!=null?r[C.q]:null;return '<b style="color:'+cbNotaCor(n)+'">'+n+'/100</b>'+(q?' · '+q+'º quartil da categoria':'')}
 /* ---------- Bolsa › FIIs: panorama dos fundos imobiliários, Fiagros e FI-Infra por segmento, descontos e prêmio sobre o Tesouro IPCA+ */
 const FII_ST={tipo:"FII",liq:5e5};
 function fiiMed(a){const v=a.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y);if(!v.length)return null;const m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2}
