@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-GjVcQNb7YWeftkVJxWost/rPDWp4dTpztclrAXwbNQI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ul34c0gRLlOugXatFtbSd2wP8yvltoxT1VwSkPVhxNo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -5113,6 +5113,8 @@ function atFiiScore(){
   G.forEach(L=>{const v=L.filter(r=>r[C.nota]!=null).sort((a,b)=>b[C.nota]-a[C.nota]),n=v.length;if(n>=8)v.forEach((r,i)=>{r[C.q]=Math.min(4,Math.floor(i/n*4)+1)})});
   AT_FIIQN=I.rows.length;
 }
+/* Nota WF de um FII/Fiagro/FI-Infra pelo código (para o cérebro e a análise de carteira); null se não for fundo listado ou sem base */
+function cbFiiNota(t){if(typeof AT!=="object"||!AT.idx)return null;try{atFiiScore()}catch(e){return null}const C=AT.C,r=typeof atRow==="function"&&atRow(t);return r&&C.nota!=null&&AT_FUNDO.has(r[C.tipo])&&r[C.nota]!=null?r[C.nota]:null}
 /* ---------- Bolsa › FIIs: panorama dos fundos imobiliários, Fiagros e FI-Infra por segmento, descontos e prêmio sobre o Tesouro IPCA+ */
 const FII_ST={tipo:"FII",liq:5e5};
 function fiiMed(a){const v=a.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y);if(!v.length)return null;const m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2}
@@ -9263,7 +9265,9 @@ function cbBriefing(Pr,Mp,X){
   if(po&&po.p!=null&&po.p>=80)L.push('O CDI paga <b>'+fx(po.v,2)+'% acima da inflação esperada</b>, um dos juros reais mais altos desde 2012: qualquer risco precisa pagar mais que isso.');
   const tilt=Mp.C.filter(c=>c.t!==0);if(tilt.length)L.push('Pelo mapa tático: '+tilt.map(c=>'<b>'+c.n+'</b> '+(c.t>0?'acima':'abaixo')+' do peso normal').join('; ')+'.');
   try{const fp=fpBase();if(fp&&fp.length>=30){const C=AT.C,a=fp.filter(r=>r[C.mm200d]>0).length/fp.length*100;L.push('Só <b>'+fx(a,0)+'%</b> das ações líquidas estão acima da média de 200 dias'+(a<=30?': mercado amplamente em queda, típico de fundo de ciclo ou de piora em curso.':a>=70?': alta espalhada pelo mercado.':'.'))}}catch(e){}
-  const N=cbNota();if(N){const at=typeof rdAtivos==="function"?rdAtivos():new Map(),ruins=[...at.keys()].map(t=>N.get(t)).filter(x=>x&&x.nota<=30);if(ruins.length)L.push('Na sua carteira e favoritos, Nota WF baixa em: '+ruins.slice(0,6).map(x=>'<button type="button" class="link" data-atopen="'+x.t+'">'+x.t+'</button> ('+x.nota+')').join(', ')+'. Vale revisar a tese.')}
+  const N=cbNota();if(N){const at=typeof rdAtivos==="function"?rdAtivos():new Map(),
+    ruins=[...at.keys()].map(t=>{const a=N.get(t);if(a&&a.nota<=30)return {t,nota:a.nota};const fn=typeof cbFiiNota==="function"?cbFiiNota(t):null;return fn!=null&&fn<=30?{t,nota:fn}:null}).filter(Boolean);
+    if(ruins.length)L.push('Na sua carteira e favoritos, Nota WF baixa em: '+ruins.slice(0,6).map(x=>'<button type="button" class="link" data-atopen="'+x.t+'">'+x.t+'</button> ('+x.nota+')').join(', ')+'. Vale revisar a tese.')}
   return L}
 /* ---- tela */
 function cbHtml(){
@@ -9328,7 +9332,7 @@ function spCerebroHtml(c,it){
   Mp.C.forEach(m=>{const p=[...cls.entries()].filter(([k])=>CB_CLMAP[k]===m.k).reduce((a,[,v])=>a+v,0);
     let leit="";if(m.t>0&&p<0.05)leit='o cérebro vê a classe acima do peso e a carteira tem '+(p?'só '+fx(p*100,1)+'%':'nada');else if(m.t<0&&p>=0.15)leit='o cérebro vê a classe abaixo do peso e a carteira tem '+fx(p*100,1)+'%';
     linhas.push({m,p,leit})});
-  const N=cbNota();it.forEach((x,i)=>{if(w[i]<0.01)return;if(x.t==="a"&&N){const n=N.get(x.k);if(n&&n.nota<=35)alertas.push(esc(x.k)+': Nota WF '+n.nota+' ('+CB_PIL.filter(([k])=>n.P[k]!=null&&n.P[k]<30).map(([,l])=>l.toLowerCase()).join(', ')+' fracos)')}
+  const N=cbNota();it.forEach((x,i)=>{if(w[i]<0.01)return;if(x.t==="a"){const n=N&&N.get(x.k);if(n&&n.nota<=35)alertas.push(esc(x.k)+': Nota WF '+n.nota+' ('+CB_PIL.filter(([k])=>n.P[k]!=null&&n.P[k]<30).map(([,l])=>l.toLowerCase()).join(', ')+' fracos)');else if(!n){const fn=typeof cbFiiNota==="function"?cbFiiNota(x.k):null;if(fn!=null&&fn<=35)alertas.push(esc(x.k)+': Nota WF do FII '+fn)}}
     if(x.t==="f"){const F=cbFnNota(),n=F&&F.get(x.k);if(n&&n.nota<=35)alertas.push(esc(spItemNome(x)).slice(0,40)+': Nota WF do fundo '+n.nota+' entre '+n.np+' pares')}});
   const CR=cbCredNota();if(CR)it.forEach((x,i)=>{if(!/^cr:/.test(x.k||"")||w[i]<0.01)return;const d=CR.find(o=>o.cod===x.k.slice(3));if(d&&d.dif!=null&&d.dif<-0.5)alertas.push(esc(d.cod)+': paga '+fx(-d.dif,2)+' p.p. abaixo do grupo: o risco pode estar mal remunerado')});
   const div=linhas.filter(l=>l.leit);

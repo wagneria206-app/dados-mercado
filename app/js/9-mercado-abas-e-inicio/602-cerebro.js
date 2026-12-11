@@ -119,7 +119,9 @@ function cbBriefing(Pr,Mp,X){
   if(po&&po.p!=null&&po.p>=80)L.push('O CDI paga <b>'+fx(po.v,2)+'% acima da inflação esperada</b>, um dos juros reais mais altos desde 2012: qualquer risco precisa pagar mais que isso.');
   const tilt=Mp.C.filter(c=>c.t!==0);if(tilt.length)L.push('Pelo mapa tático: '+tilt.map(c=>'<b>'+c.n+'</b> '+(c.t>0?'acima':'abaixo')+' do peso normal').join('; ')+'.');
   try{const fp=fpBase();if(fp&&fp.length>=30){const C=AT.C,a=fp.filter(r=>r[C.mm200d]>0).length/fp.length*100;L.push('Só <b>'+fx(a,0)+'%</b> das ações líquidas estão acima da média de 200 dias'+(a<=30?': mercado amplamente em queda, típico de fundo de ciclo ou de piora em curso.':a>=70?': alta espalhada pelo mercado.':'.'))}}catch(e){}
-  const N=cbNota();if(N){const at=typeof rdAtivos==="function"?rdAtivos():new Map(),ruins=[...at.keys()].map(t=>N.get(t)).filter(x=>x&&x.nota<=30);if(ruins.length)L.push('Na sua carteira e favoritos, Nota WF baixa em: '+ruins.slice(0,6).map(x=>'<button type="button" class="link" data-atopen="'+x.t+'">'+x.t+'</button> ('+x.nota+')').join(', ')+'. Vale revisar a tese.')}
+  const N=cbNota();if(N){const at=typeof rdAtivos==="function"?rdAtivos():new Map(),
+    ruins=[...at.keys()].map(t=>{const a=N.get(t);if(a&&a.nota<=30)return {t,nota:a.nota};const fn=typeof cbFiiNota==="function"?cbFiiNota(t):null;return fn!=null&&fn<=30?{t,nota:fn}:null}).filter(Boolean);
+    if(ruins.length)L.push('Na sua carteira e favoritos, Nota WF baixa em: '+ruins.slice(0,6).map(x=>'<button type="button" class="link" data-atopen="'+x.t+'">'+x.t+'</button> ('+x.nota+')').join(', ')+'. Vale revisar a tese.')}
   return L}
 /* ---- tela */
 function cbHtml(){
