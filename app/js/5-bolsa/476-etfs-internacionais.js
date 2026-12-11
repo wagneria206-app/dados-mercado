@@ -131,3 +131,5 @@ function atFiiScore(){
   G.forEach(L=>{const v=L.filter(r=>r[C.nota]!=null).sort((a,b)=>b[C.nota]-a[C.nota]),n=v.length;if(n>=8)v.forEach((r,i)=>{r[C.q]=Math.min(4,Math.floor(i/n*4)+1)})});
   AT_FIIQN=I.rows.length;
 }
+/* Nota WF de um FII/Fiagro/FI-Infra pelo código (para o cérebro e a análise de carteira); null se não for fundo listado ou sem base */
+function cbFiiNota(t){if(typeof AT!=="object"||!AT.idx)return null;try{atFiiScore()}catch(e){return null}const C=AT.C,r=typeof atRow==="function"&&atRow(t);return r&&C.nota!=null&&AT_FUNDO.has(r[C.tipo])&&r[C.nota]!=null?r[C.nota]:null}

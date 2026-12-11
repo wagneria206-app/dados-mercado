@@ -36,7 +36,7 @@ function spCerebroHtml(c,it){
   Mp.C.forEach(m=>{const p=[...cls.entries()].filter(([k])=>CB_CLMAP[k]===m.k).reduce((a,[,v])=>a+v,0);
     let leit="";if(m.t>0&&p<0.05)leit='o cérebro vê a classe acima do peso e a carteira tem '+(p?'só '+fx(p*100,1)+'%':'nada');else if(m.t<0&&p>=0.15)leit='o cérebro vê a classe abaixo do peso e a carteira tem '+fx(p*100,1)+'%';
     linhas.push({m,p,leit})});
-  const N=cbNota();it.forEach((x,i)=>{if(w[i]<0.01)return;if(x.t==="a"&&N){const n=N.get(x.k);if(n&&n.nota<=35)alertas.push(esc(x.k)+': Nota WF '+n.nota+' ('+CB_PIL.filter(([k])=>n.P[k]!=null&&n.P[k]<30).map(([,l])=>l.toLowerCase()).join(', ')+' fracos)')}
+  const N=cbNota();it.forEach((x,i)=>{if(w[i]<0.01)return;if(x.t==="a"){const n=N&&N.get(x.k);if(n&&n.nota<=35)alertas.push(esc(x.k)+': Nota WF '+n.nota+' ('+CB_PIL.filter(([k])=>n.P[k]!=null&&n.P[k]<30).map(([,l])=>l.toLowerCase()).join(', ')+' fracos)');else if(!n){const fn=typeof cbFiiNota==="function"?cbFiiNota(x.k):null;if(fn!=null&&fn<=35)alertas.push(esc(x.k)+': Nota WF do FII '+fn)}}
     if(x.t==="f"){const F=cbFnNota(),n=F&&F.get(x.k);if(n&&n.nota<=35)alertas.push(esc(spItemNome(x)).slice(0,40)+': Nota WF do fundo '+n.nota+' entre '+n.np+' pares')}});
   const CR=cbCredNota();if(CR)it.forEach((x,i)=>{if(!/^cr:/.test(x.k||"")||w[i]<0.01)return;const d=CR.find(o=>o.cod===x.k.slice(3));if(d&&d.dif!=null&&d.dif<-0.5)alertas.push(esc(d.cod)+': paga '+fx(-d.dif,2)+' p.p. abaixo do grupo: o risco pode estar mal remunerado')});
   const div=linhas.filter(l=>l.leit);
