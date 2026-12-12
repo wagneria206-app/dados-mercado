@@ -1,7 +1,11 @@
 # dados-mercado
 
 Robô que busca, todo dia útil, dados públicos oficiais e publica o app **WF Investimentos**
-(GitHub Pages: https://wagneria206-app.github.io/dados-mercado/).
+em https://dados.wfinvestimentos.com.br (Cloudflare Pages).
+
+> **Atenção (arquitetura):** a execução migrou. Os robôs rodam no **servidor** (systemd) e o site é publicado na
+> **Cloudflare** — não mais no GitHub Actions / GitHub Pages. O GitHub guarda o **código**, roda a **checagem** e
+> exige commits assinados. O mapa completo das peças está em **`CONTEXTO.md`**; a recuperação, em `servidor/RECUPERACAO.md`.
 
 ## Onde ficam os dados
 
@@ -33,9 +37,8 @@ todo dia; a explicação completa está em `app/LEIA-ME.md`.
 | `curvas_hist.json` | Curva de juros da ANBIMA dia a dia (parâmetros da ETTJ) | ANBIMA |
 | `status.json` | Resultado de cada fonte na última execução | — |
 
-**Quando roda:** coleta completa às 19h30 (dias úteis) e 8h (segunda a sábado); Tesouro Direto a cada
-30 minutos, das 9h às 18h30 nos dias úteis (horário de Brasília). Para rodar na hora: aba **Actions** →
-escolha o fluxo → **Run workflow**.
+**Quando roda:** os robôs rodam no **servidor**, por timers do systemd; o calendário por fonte está em
+`ROTEIRO.md` (seção "Robôs sem falhas"). Os fluxos do GitHub Actions que faziam isso estão desativados.
 
 **Importante:** este repositório é público. Aqui ficam só dados de mercado.
 Nada de nomes de clientes, posições ou valores de carteira.
