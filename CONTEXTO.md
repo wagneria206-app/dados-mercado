@@ -78,8 +78,8 @@ O app **dá notas e aponta oportunidades, mas deixa a decisão com o usuário.**
 ## 7. Segredos e contas (valores nunca aqui — repo público)
 
 No servidor, em `/etc/wf` (só o administrador lê): `app.env`, `cloudflare.env` (token + conta da Cloudflare),
-`restic.senha` (senha da cópia de segurança) e `gnupg` (chave **pública** do GitHub, usada para verificar as
-assinaturas). A senha de acesso ao site é um **hash** no código. O acesso SSH usa a chave do computador do
+`restic.senha` (senha da cópia de segurança), `gnupg` (chave **pública** do GitHub, usada para verificar as
+assinaturas) e, quando o backup vai para a nuvem, `r2.env` (repositório e chave do bucket Cloudflare R2). A senha de acesso ao site é um **hash** no código. O acesso SSH usa a chave do computador do
 administrador. **Anote fora do servidor:** a senha do restic, o acesso às contas (Registro.br, Cloudflare, GitHub) e,
 de preferência, o token da Cloudflare. Procedimento completo de recuperação em `servidor/RECUPERACAO.md`.
 
@@ -87,9 +87,9 @@ de preferência, o token da Cloudflare. Procedimento completo de recuperação e
 
 - Limpar no GitHub as ~86 branches antigas de dados/trabalho (ficar só com `main` e a do Dependabot) — pela web.
 - Desligar o GitHub Pages (serve cópia velha): Settings → Pages → Source → None.
-- Disco WFBACKUP: formatar (exFAT no Windows com o rótulo exatamente `WFBACKUP`, ou ext4 no servidor; evitar FAT32) e
-  mantê-lo ligado no servidor.
-- Backup: falta uma **cópia fora de casa** (off-site) e um **teste de restauração**.
+- Backup indo para a **nuvem (Cloudflare R2)** — cópia fora de casa, sem hardware (o HD de 2,5" não liga na porta
+  USB do servidor por falta de energia; o `backup.sh` usa o R2 quando há `/etc/wf/r2.env`, senão o disco local).
+  Falta criar o bucket + o token e o `/etc/wf/r2.env`, e fazer um **teste de restauração**.
 - Produto: pendência aberta de medir/acelerar no tablet Galaxy Tab S10 FE (`ROTEIRO.md`).
 
 ## 9. Mapa dos documentos
