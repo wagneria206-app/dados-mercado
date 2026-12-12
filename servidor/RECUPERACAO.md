@@ -32,12 +32,24 @@ O token da Cloudflare e o chaveiro `gnupg` (chave pública do GitHub) **passaram
 
 ## Restaurar a partir da cópia de segurança (restic)
 
-Com o disco WFBACKUP e a senha do restic:
+Você precisa da **senha do restic** e do acesso ao repositório — na nuvem ou no disco.
+
+**Se a cópia é na nuvem (Cloudflare R2)** — os mesmos valores do `/etc/wf/r2.env` do servidor:
+
+```bash
+export RESTIC_REPOSITORY=s3:https://<conta>.r2.cloudflarestorage.com/<bucket>
+export AWS_ACCESS_KEY_ID=<chave> AWS_SECRET_ACCESS_KEY=<segredo> AWS_DEFAULT_REGION=auto
+export RESTIC_PASSWORD_FILE=/caminho/para/a/senha
+restic snapshots                              # ver as cópias
+restic restore latest --target /restaurado    # traz dados.git, codigo, logs, publicar e as credenciais
+```
+
+**Se a cópia é no disco USB (WFBACKUP):**
 
 ```bash
 export RESTIC_REPOSITORY=/mnt/wf-backup/restic RESTIC_PASSWORD_FILE=/caminho/para/a/senha
-restic snapshots                         # ver as cópias
-restic restore latest --target /restaurado   # traz dados.git, codigo, logs, publicar e as credenciais
+restic snapshots
+restic restore latest --target /restaurado
 ```
 
 De `/restaurado` você tira `srv/wf/codigo` (o repositório git completo, roda direto) e `srv/wf/dados.git`.
