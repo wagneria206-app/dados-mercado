@@ -207,6 +207,7 @@ Lista refeita pela montagem (`python app/build.py`) a cada mudança.
 
 **`js/9-mercado-abas-e-inicio/`** — Mercado: abas Juros, Crédito, Inflação, Índices e Dólar; dados dos robôs; busca, ajustes e apresentação; inicialização
 
+- `588-fidc.js` (5 KB)
 - `589-oportunidades-do-dia.js` (22 KB)
 - `591-oportunidades.js` (15 KB)
 - `592-fatos-e-trimestres.js` (7 KB)
@@ -241,4 +242,3 @@ Lista refeita pela montagem (`python app/build.py`) a cada mudança.
 - `623-busca-ajustes-e-apresentacao.js` — busca única, ajustes (tema, tela inicial, blocos do Resumo) e modo apresentação (17 KB)
 - `624-fontes-e-metodologia.js` — "de onde vem": ícone em cada cartão de indicador com a fonte oficial do número, e a página Metodologia e fontes (12 KB)
 - `625-dados-do-robo-github-lidos.js` — dados do robô (GitHub) lidos direto pela página (12 KB)
-- `626-fidc.js` (5 KB)

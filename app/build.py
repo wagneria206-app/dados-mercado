@@ -69,6 +69,26 @@ def conferir_funcoes(arqs):
                          + "; ".join(f"{k} em {', '.join(v)}" for k, v in sorted(rep.items())))
 
 
+def conferir_escopo(arqs):
+    """O app inteiro roda dentro de UMA função (aberta no primeiro módulo, fechada no último),
+    para que os módulos compartilhem o mesmo escopo. Se um módulo for numerado DEPOIS do que
+    fecha a função, ele cai no escopo global e não enxerga nada do app (roboGet, esc, $, P...),
+    quebrando em tempo de execução sem erro de sintaxe. Esta checagem garante o invariante:
+    o primeiro módulo abre a função e o último a fecha."""
+    if not arqs:
+        raise SystemExit("nenhum módulo JS encontrado em app/js/")
+    primeiro, ultimo = arqs[0], arqs[-1]
+    if "(function(){" not in "".join(ler(primeiro).splitlines()[:5]):
+        raise SystemExit(f"o primeiro módulo ({os.path.basename(primeiro)}) deveria abrir a função "
+                         "do app com '(function(){' logo no início — confira a numeração.")
+    linhas = [l for l in ler(ultimo).splitlines() if l.strip()]
+    if not linhas or linhas[-1].strip() != "})();":
+        raise SystemExit(
+            f"o último módulo ({os.path.basename(ultimo)}) não termina fechando a função do app com '}})();'.\n"
+            "Provavelmente um módulo foi numerado DEPOIS do que fecha a função: ele rodaria no escopo\n"
+            "global e não enxergaria roboGet, esc, $, P, etc. Renumere-o para ANTES do módulo que fecha a função.")
+
+
 def descricao(p, atuais):
     nome = os.path.basename(p)
     if nome in atuais:
@@ -120,6 +140,7 @@ def montar():
     css = "".join(ler(p) for p in sorted(glob.glob(os.path.join(APP, "css", "*.css"))))
     arqs = js_arquivos()
     conferir_funcoes(arqs)
+    conferir_escopo(arqs)
     nums = [os.path.basename(p)[:3] for p in arqs]
     if len(set(nums)) != len(nums):
         raise SystemExit("há dois módulos com o mesmo número: " + ", ".join(sorted({n for n in nums if nums.count(n) > 1})))
