@@ -2,7 +2,7 @@
 const PAGES=/github\.io$/.test(location.hostname)||!(window.claude&&typeof window.claude.use==="function");
 const ROBO=DADOS_RAIZ+"site/data/";
 let ROBO_ST={ok:null,at:null,refDate:null,erro:null,papeis:0};
-async function roboJson(f){const r=await fetch(ROBO+f+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error(f+": HTTP "+r.status);return r.json()}
+async function roboJson(f){const r=await fetch(ROBO+f,{cache:"no-cache"});if(!r.ok)throw new Error(f+": HTTP "+r.status);return r.json()}
 function roboStat(){
   const L=ROBO_ST,nx=new Date(Date.now()+30*60000).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
   if(!L.ok){setStat("Não foi possível ler os dados agora ("+L.erro+"). Valem os últimos dados carregados. Nova tentativa às "+nx+".","bad");return}
