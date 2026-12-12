@@ -71,6 +71,16 @@ O app **dá notas e aponta oportunidades, mas deixa a decisão com o usuário.**
 - **ETFs americanos:** coletados do **Stooq** (CSV diário, símbolo `ticker.us`). Os ETFs de renda fixa da B3 entram
   pelos arquivos diários consolidados (ficam fora do COTAHIST).
 - **CDB/LCI/LCA** de bancos não têm fonte pública oficial: entram pela taxa contratada informada.
+- **Cache dos dados (#194):** todos os carregadores usam `fetch(..., {cache:"no-cache"})` — revalida com o servidor
+  e recebe `304` quando o dado não mudou (rápido, sem rebaixar os MB). O `roboJson` era a exceção (`?t=Date.now()` +
+  `no-store`, que desligava o cache); foi alinhado ao padrão. Ao acrescentar um carregador, use `no-cache`.
+- **Saúde dos emissores/bancos (telas da aba de crédito `cr`):** vêm de `emissores/emissores.json` e
+  `bancos/bancos.json`, gerados pelos robôs `emissores.py` e `bancos.py` (timers **semanais**, domingo). Esses ramos
+  existem só no `dados.git` **local** (não no GitHub), então só funcionam no app do Cloudflare (dados locais) e **só
+  depois que o robô roda**. PENDÊNCIA (dez/2026): essas duas telas ficavam em "Carregando…" eterno no Cloudflare; o
+  robô de `bancos` provavelmente nunca tinha rodado (não aparecia no `wf-status`). Diagnóstico não concluído — checar
+  Network/Console no navegador e rodar `sudo systemctl start wf@bancos.service` / `wf@emissores.service` + publicar.
+  O código das telas (`612`/`613`) está correto; o problema é de dados/publicação, não de código.
 - **Do workspace do Claude (nuvem):** o proxy só alcança o GitHub e os registries de pacote; Cloudflare, B3, Stooq e
   CVM **não** são alcançáveis de lá, e a API de escrita do GitHub além de merge de PR é bloqueada (não dá para apagar
   branches nem mexer no Pages a partir do workspace — isso o usuário faz pela web).
@@ -87,10 +97,29 @@ de preferência, o token da Cloudflare. Procedimento completo de recuperação e
 
 - Limpar no GitHub as ~86 branches antigas de dados/trabalho (ficar só com `main` e a do Dependabot) — pela web.
 - Desligar o GitHub Pages (serve cópia velha): Settings → Pages → Source → None.
-- Backup indo para a **nuvem (Cloudflare R2)** — cópia fora de casa, sem hardware (o HD de 2,5" não liga na porta
-  USB do servidor por falta de energia; o `backup.sh` usa o R2 quando há `/etc/wf/r2.env`, senão o disco local).
-  Falta criar o bucket + o token e o `/etc/wf/r2.env`, e fazer um **teste de restauração**.
-- Produto: pendência aberta de medir/acelerar no tablet Galaxy Tab S10 FE (`ROTEIRO.md`).
+- **Backup — EM ABERTO, adiado pelo usuário (dez/2026).** Decidido ir para a nuvem (off-site), mas o Cloudflare R2
+  (e B2/Wasabi/AWS) **pede cartão de crédito** mesmo no plano grátis, e o usuário não quer dar cartão. Opções sem
+  cartão em avaliação: (a) um **drive pessoal** (Google Drive 15 GB, Mega 20 GB, OneDrive 5 GB) via **rclone** —
+  off-site, mas exige adaptar o `backup.sh` para o backend rclone (hoje ele só faz S3/R2 e disco local); (b) **disco
+  local** — o HD de 149 GB já formatado (exFAT, rótulo `WFBACKUP`) ligado por **cabo USB-Y** ou **gaveta com fonte**,
+  ou um **SSD/pen drive de marca**. O `backup.sh` escolhe o destino sozinho: R2 se existir `/etc/wf/r2.env`, senão o
+  disco `WFBACKUP`. Teste de restauração ainda pendente. O passo a passo do R2 e a divisão de tarefas estão na
+  conversa; para drive pessoal, falta implementar o rclone.
+- **Hardware de backup testado (dez/2026):** a porta USB do VAIO **funciona** (um pen drive foi reconhecido). O HD de
+  **2,5"** falha por **energia** (`dmesg`: "low-speed" + "device descriptor read error -32"); precisa de cabo-Y ou
+  gaveta com fonte. Um pen drive "de 1 TB" testado era provável **fake flash** (reportava 976 GB, ~32 GB reais) — não
+  usar. O HD **Seagate 3,5" de 1,5 TB** serve se houver gaveta com **fonte de 12 V**, mas é de 2009, série Barracuda
+  7200.11 (histórico de falhas) — não como cópia única.
+- **Redundância hoje, sem o backup:** o **código** está em 2 lugares **com histórico** (GitHub + servidor) — bem
+  protegido. Os **dados** estão em 2 lugares **sem histórico** (servidor `dados.git` + Cloudflare publicado) e são
+  regeneráveis pelas fontes oficiais. O backup restic acrescentaria o que falta: **histórico de versões** (proteção
+  contra erro/corrupção que se propague às duas cópias ao vivo).
+- Produto: pendência de medir/acelerar no tablet Galaxy Tab S10 FE (`ROTEIRO.md`); o #194 já atacou a parte de **rede**
+  (cache), falta medir no aparelho se sobra lentidão de **renderização** (tabelas grandes sem virtualização).
+
+### PRs desta fase (dez/2026)
+`#190` FIDC classe-única×multiclasse · `#191` corrige a aba de crédito (módulo fora do escopo da IIFE) · `#192` backup
+inclui o código · `#193` recuperação + este contexto · `#194` cache dos dados (no-cache) · `#195` backup para a nuvem (R2).
 
 ## 9. Mapa dos documentos
 
