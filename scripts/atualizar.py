@@ -1871,6 +1871,7 @@ FIDC_COLS = {
     "inad_a": ["tab_i2a3_vl_cred_inad"],          # crédito inadimplente, aquisição com risco
     "inad_b": ["tab_i2b3_vl_cred_inad"],          # crédito inadimplente, aquisição sem risco
     "pdd":    ["tab_i2a11_vl_reducao_recup"],     # provisão (redução ao valor recuperável)
+    "uni":    ["classe_unica"],                   # classe única (S) × multiclasse (N) — estrutura do fundo (arquivo tab_I)
 }
 
 
@@ -1954,6 +1955,10 @@ def cvm_fidc():
                         nm = re.sub(r"\s+", " ", (L.get(col["nome"]) or "")).strip()
                         if nm:
                             g["nome"] = nm
+                    if col["uni"] and "uni" not in g:    # classe única × multiclasse (atributo do fundo, no tab_I)
+                        u = (L.get(col["uni"]) or "").strip().upper()
+                        if u:
+                            g["uni"] = u in ("S", "SIM", "1", "TRUE")
                     for k in MONET:
                         if col[k]:
                             v = num(L.get(col[k]))
