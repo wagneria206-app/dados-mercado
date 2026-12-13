@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-RHh/zC4TtYGhwOuLNuN8uzMWgDHCcrSnWhBU5eiz8Yo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-StyMjMFtBcIsH46FiRR5cWVrLYBgEaPpMIHY5fUgftk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4220,7 +4220,7 @@ function fnHead(F){
   const u=F.M.get(F.MK[F.MK.length-1])||{},nm=F.n||F.fan||fnCnpjF(F.c),inCmp=FN.cmp.includes(F.c);
   let h='<section class="panel fnhead"><div class="fnh1"><div><h3>'+esc(nm)+'</h3><div class="fnsub">'+fnCnpjF(F.c)+(F.fan&&F.fan!==F.n?' · '+esc(F.fan):'')+'</div>';
   h+='<div class="fntags">'+[F.tipo,FN.idx.classes[r?r[C.classe]:-1],F.anb].filter(Boolean).map(x=>'<span class="fntag strong">'+esc(x)+'</span>').join("")+fnTags(r,F).map(x=>'<span class="fntag">'+esc(x)+'</span>').join("")+'</div></div>';
-  h+='<div class="fnacts">'+favBtn("f:"+F.c,nm)+acBtns("f",F.c,nm)+'<button type="button" class="btn sec" data-fncmp="'+F.c+'">'+(inCmp?"✓ No comparador":"+ Comparar")+'</button><button type="button" class="btn sec" data-fncalc="'+F.c+'">Calcular aplicação</button><button type="button" class="btn sec" data-rel="fa">Relatório PDF</button></div></div>';
+  h+='<div class="fnacts">'+favBtn("f:"+F.c,nm)+acBtns("f",F.c,nm)+'<button type="button" class="btn sec" data-fncmp="'+F.c+'">'+(inCmp?"✓ No comparador":"+ Comparar")+'</button><button type="button" class="btn sec" data-gradd="f|'+F.c+'" data-graddn="'+esc(nm)+'">+ Grupo</button><button type="button" class="btn sec" data-fncalc="'+F.c+'">Calcular aplicação</button><button type="button" class="btn sec" data-rel="fa">Relatório PDF</button></div></div>';
   if(r&&r[C.flags]&64)h+='<p class="warn" style="font-size:.86rem;margin-top:8px">A cota deste fundo teve saltos nos últimos anos (reinício de cota, amortização ou erro no informe à CVM). As rentabilidades e os indicadores de risco que atravessam esses saltos foram omitidos do ranking e podem não ser comparáveis.</p>';
   if(F.pai)h+='<p class="sub" style="margin-top:6px">Esta é uma subclasse, com cota própria. <button type="button" class="link" data-fnopen="'+F.pai+'">Ver a classe '+fnCnpjF(F.pai)+'</button></p>';
   const kp=(a,b,c)=>'<div class="fnkp"><span>'+a+'</span><b>'+b+'</b>'+(c?'<small>'+c+'</small>':'')+'</div>';
@@ -4383,7 +4383,7 @@ function fnRkTable(){
   L.slice(0,rk.n).forEach((r,j)=>{h+='<tr><td><small>'+(j+1)+'</small></td><td class="tw" style="text-align:left;min-width:180px"><button type="button" class="link fnnm" data-fnopen="'+r[0]+'">'+esc(r[1])+'</button><small>'+esc(FN.idx.gestores[r[C.gestor]]||"")+(FN.idx.anbima[r[C.anbima]]?' · '+esc(FN.idx.anbima[r[C.anbima]]):'')+'</small></td>'
     +'<td>'+fnMoney(r[C.pl])+'</td><td class="c-ph c-md">'+fnInt(r[C.cotistas])+'</td><td class="c-ph c-sm">'+fnPct(r[C.rm])+'</td><td>'+fnPct(r[C.ra])+'</td><td><b>'+fnPct(r[C.r12])+'</b></td><td class="c-ph c-sm">'+fnPct(r[C.r24])+'</td><td>'+fnPct(r[C.r36])+'</td>'
     +'<td class="c-ph">'+(r[C.v12]!=null?fx(r[C.v12],2)+'%':'—')+'</td><td class="c-ph c-sm">'+(r[C.sharpe]!=null?fx(r[C.sharpe],2):'—')+'</td><td class="c-ph">'+fnPct(r[C.dd36])+'</td><td class="c-ph c-md">'+fnMoney(r[C.capt12])+'</td><td class="c-ph">'+(r[C.tadm]!=null?fx(r[C.tadm],2)+'%':'—')+'</td><td class="c-ph c-md">'+(C.amin!=null&&r[C.amin]!=null?(r[C.amin]?fnMoney(r[C.amin]):'—'):'—')+'</td><td class="c-ph c-md">'+(C.dres!=null&&r[C.dres]!=null?'D+'+fx(r[C.dres],0):'—')+'</td>'+'<td class="c-ph c-md">'+(r[C.q12]?'<span class="fnq fnq'+r[C.q12]+'">'+r[C.q12]+'º</span>':'—')+'</td><td class="c-ph c-md">'+(r[C.q36]?'<span class="fnq fnq'+r[C.q36]+'">'+r[C.q36]+'º</span>':'—')+'</td>'+(C.cons!=null?'<td class="c-ph c-md">'+(r[C.cons]!=null?fx(r[C.cons],0)+'%':'—')+'</td>':'')+''
-    +'<td><button type="button" class="link" data-fncmp="'+r[0]+'" title="Adicionar ao comparador">'+(FN.cmp.includes(r[0])?'✓':'+')+'</button></td></tr>'});
+    +'<td style="white-space:nowrap"><button type="button" class="link" data-fncmp="'+r[0]+'" title="Adicionar ao comparador">'+(FN.cmp.includes(r[0])?'✓':'+')+'</button> <button type="button" class="link" data-gradd="f|'+r[0]+'" data-graddn="'+esc(r[1])+'" title="Adicionar a grupo de acompanhamento">⊕</button></td></tr>'});
   h+='</tbody></table></div>'+(L.length>rk.n?'<button type="button" class="btn sec" data-fnmore="1" style="margin-top:10px">Mostrar mais 50</button>':'');
   t.innerHTML=h;
 }
@@ -5694,12 +5694,25 @@ function grHtml(kind){const L=grDoKind(kind),noun=kind==="f"?"fundos":"ativos";
     +(L.length?'<div class="fnchips">'+L.map(g=>'<span class="fnchip"><button type="button" class="link" data-grabre="'+g.id+'">'+esc(g.nome)+' ('+g.l.length+')</button> <button type="button" class="fnx" data-grapaga="'+g.id+'" aria-label="Apagar grupo">×</button></span>').join("")+'</div>':'<p class="sub" style="font-size:.8rem">Nenhum grupo salvo ainda.</p>')
     +'<div class="debq" style="margin-top:8px"><div class="field"><label for="grNome_'+kind+'">Salvar a seleção atual como grupo</label><input id="grNome_'+kind+'" maxlength="50" placeholder="ex.: Cliente X — renda fixa" autocomplete="off"></div><button type="button" class="btn sec" data-grsalva="'+kind+'">Salvar grupo</button></div>'
     +'</details>'}
+/* menu "adicionar a grupo", chamado do ranking e da página de um fundo/ativo (data-gradd="kind|chave", data-graddn=nome) */
+let GR_MENU=null;
+function grMenuAbre(kind,chave,nome){GR_MENU={kind,chave,nome:String(nome||chave).slice(0,60)};grMenuRender()}
+function grMenuFecha(){const el=$("grPop");if(el)el.remove();GR_MENU=null}
+function grMenuRender(){const old=$("grPop");if(old)old.remove();if(!GR_MENU)return;const L=grDoKind(GR_MENU.kind),ch=GR_MENU.chave;
+  const chips=L.length?L.map(g=>{const on=g.l.includes(ch);return '<button type="button" class="fnchip" data-grtog="'+g.id+'" style="cursor:pointer'+(on?';font-weight:700':'')+'">'+(on?'✓ ':'+ ')+esc(g.nome)+' ('+g.l.length+')</button>'}).join(""):'<p class="sub" style="font-size:.82rem;margin:0">Nenhum grupo ainda. Crie o primeiro abaixo.</p>';
+  const html='<div id="grPop" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px"><div class="panel" role="dialog" style="max-width:380px;width:100%;max-height:80vh;overflow:auto"><div class="label">Adicionar a grupo</div><p class="sub" style="font-size:.82rem;margin:4px 0 10px">'+esc(GR_MENU.nome)+'</p><div class="fnchips">'+chips+'</div><div class="debq" style="margin-top:10px"><div class="field"><label for="grPopNome">Novo grupo</label><input id="grPopNome" maxlength="50" placeholder="ex.: Cliente X" autocomplete="off"></div><button type="button" class="btn sec" data-grnovo="1">Criar e adicionar</button></div><div style="margin-top:10px"><button type="button" class="link" data-grpopfecha="1">Fechar</button></div></div></div>';
+  document.body.insertAdjacentHTML("beforeend",html)}
 document.addEventListener("click",e=>{const g=s=>e.target.closest&&e.target.closest(s);let x;
   if((x=g("[data-grabre]"))){grAbre(x.dataset.grabre);return}
   if((x=g("[data-grapaga]"))){grApaga(x.dataset.grapaga);const k=activeMod==="fc"?"f":activeMod==="ac"?"a":null;if(k)cmpRender(k);return}
   if((x=g("[data-grsalva]"))){const kind=x.dataset.grsalva,inp=$("grNome_"+kind),nome=(inp&&inp.value.trim())||("Grupo "+(grDoKind(kind).length+1)),lista=(kind==="f"?FN.cmp:AT.cmp).slice(0,CMP_MAX);
     if(!lista.length){if(typeof alertLite==="function")alertLite("Adicione itens ao comparador antes de salvar o grupo.");return}
     grCria(kind,nome,lista);if(activeMod==="fc"||activeMod==="ac")cmpRender(kind);return}
+  if((x=g("[data-gradd]"))){const p=x.dataset.gradd.split("|");grMenuAbre(p[0],p.slice(1).join("|"),x.dataset.graddn);return}
+  if((x=g("[data-grtog]"))){if(GR_MENU)grToggleItem(x.dataset.grtog,GR_MENU.chave);grMenuRender();return}
+  if((x=g("[data-grnovo]"))){if(GR_MENU){const inp=$("grPopNome"),nome=(inp&&inp.value.trim())||("Grupo "+(grDoKind(GR_MENU.kind).length+1));grCria(GR_MENU.kind,nome,[GR_MENU.chave]);grMenuRender()}return}
+  if((x=g("[data-grpopfecha]"))){grMenuFecha();return}
+  if($("grPop")&&e.target&&e.target.id==="grPop"){grMenuFecha();return}
 });
 /* ---------- janelas móveis na página do fundo ou ativo */
 function fnJanHtml(F){
