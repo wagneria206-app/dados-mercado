@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qoIws2QFGim3Jp+9OrbqAuBhHce0seUN/gqg0TDew3Q='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-r0CPYkrhIeMDqWt8GQZ+zPWG6rd3aS5Z+8PlfVXMEgY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8830,10 +8830,10 @@ function empAlertas(cnpj,nome){ // para a sentinela e os pareceres
   if(n1.length)out.push({nv:1,tit:nome+': '+EMP_TEMA[n1[0][2]].toLowerCase(),det:'documento de '+fdate(Date.parse(n1[0][0]+"T00:00:00Z"))+' na CVM: "'+esc(String(n1[0][4]).slice(0,90))+'"'});
   const r=F.filter(x=>x[3]===2&&x[0]>=isoD(VAL-10*DAY));if(r.length)out.push({nv:3,tit:nome+': '+r.length+' fato'+(r.length>1?'s':'')+' recente'+(r.length>1?'s':''),det:[...new Set(r.map(x=>EMP_TEMA[x[2]].toLowerCase()))].slice(0,3).join(', ')});
   const T=empTri(cnpj),le=T&&empTriLeit(T);if(le&&le[0]<0)out.push({nv:2,tit:nome+': resultado trimestral pior',det:le[1]});return out}
-/* ---------- Comparador: veredito. Para até 8 ações ou fundos lado a lado, diz quem leva cada pilar da Nota WF, quem
+/* ---------- Comparador: veredito. Para os ações ou fundos lado a lado (até CMP_MAX), diz quem leva cada pilar da Nota WF, quem
    tem o melhor conjunto e o que pesa contra cada um. Fundos de categorias diferentes não têm notas comparáveis: avisa. */
 function cmpVeredito(K){
-  try{const ks=K.list.slice(0,8);if(ks.length<2)return "";let L,PIL,nome,aviso="";
+  try{const ks=K.list.slice(0,CMP_MAX);if(ks.length<2)return "";let L,PIL,nome,aviso="";
     if(K.kind==="a"){const N=cbNota();if(!N)return "";PIL=CB_PIL;L=ks.map(k=>{const n=N.get(k),p=n?prAcao(k):null;return n?{k,nm:k,n,p}:null}).filter(Boolean);
       const fora=ks.filter(k=>!N.get(k));if(fora.length)aviso='Sem Nota WF (FII, ETF, BDR ou pouca liquidez): '+esc(fora.join(', '))+'. '}
     else{const N=cbFnNota();if(!N)return "";PIL=CBF_PIL;L=ks.map(k=>{const n=N.get(k),p=n?prFundo(k):null;return n?{k,nm:String(n.n).slice(0,30),n,p}:null}).filter(Boolean);

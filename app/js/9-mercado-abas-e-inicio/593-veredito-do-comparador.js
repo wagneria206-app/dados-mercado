@@ -1,7 +1,7 @@
-/* ---------- Comparador: veredito. Para até 8 ações ou fundos lado a lado, diz quem leva cada pilar da Nota WF, quem
+/* ---------- Comparador: veredito. Para os ações ou fundos lado a lado (até CMP_MAX), diz quem leva cada pilar da Nota WF, quem
    tem o melhor conjunto e o que pesa contra cada um. Fundos de categorias diferentes não têm notas comparáveis: avisa. */
 function cmpVeredito(K){
-  try{const ks=K.list.slice(0,8);if(ks.length<2)return "";let L,PIL,nome,aviso="";
+  try{const ks=K.list.slice(0,CMP_MAX);if(ks.length<2)return "";let L,PIL,nome,aviso="";
     if(K.kind==="a"){const N=cbNota();if(!N)return "";PIL=CB_PIL;L=ks.map(k=>{const n=N.get(k),p=n?prAcao(k):null;return n?{k,nm:k,n,p}:null}).filter(Boolean);
       const fora=ks.filter(k=>!N.get(k));if(fora.length)aviso='Sem Nota WF (FII, ETF, BDR ou pouca liquidez): '+esc(fora.join(', '))+'. '}
     else{const N=cbFnNota();if(!N)return "";PIL=CBF_PIL;L=ks.map(k=>{const n=N.get(k),p=n?prFundo(k):null;return n?{k,nm:String(n.n).slice(0,30),n,p}:null}).filter(Boolean);
