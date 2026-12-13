@@ -1746,37 +1746,52 @@ URL_SND_NEG = ("https://www.debentures.com.br/exploreosnd/consultaadados/mercado
 @fonte("snd_negocios")
 def snd_negocios():
     """Liquidez no secundário: negócios de cada debênture nos últimos 90 dias (SND, preços de negociação).
-    Debênture sem negócio há meses tem preço só de modelo; a liquidez real pesa tanto quanto o spread."""
+    Debênture sem negócio há meses tem preço só de modelo; a liquidez real pesa tanto quanto o spread.
+    O servidor do SND devolve HTTP 500 em janelas longas, então a consulta é feita em fatias de 30 dias
+    e juntada; uma fatia que falhe não derruba as outras."""
     ini, fim = HOJE - dt.timedelta(days=90), HOJE
-    url = URL_SND_NEG.format(ini=ini.strftime("%d/%m/%Y"), fim=fim.strftime("%d/%m/%Y"))
-    r = baixar(url, timeout=400)
-    diag("snd_negocios", url, r)
-    cab, linhas = tabela_tab(texto(r))
-    c = {"data": coluna(cab, "data"), "ativo": coluna(cab, "ativo", evitar=("situacao",)) if coluna(cab, "codigo do ativo") is None else coluna(cab, "codigo do ativo"),
-         "qtd": coluna(cab, "quantidade"), "neg": coluna(cab, "numero de negocios") if coluna(cab, "numero de negocios") is not None else coluna(cab, "negocios"),
-         "pu_med": coluna(cab, "pu medio") if coluna(cab, "pu medio") is not None else coluna(cab, "medio"),
-         "pct_curva": coluna(cab, "% pu da curva") if coluna(cab, "% pu da curva") is not None else coluna(cab, "curva")}
-    gravar_json("diag/snd_negocios_colunas.json", {"cabecalho": cab, "usadas": c})
-    if c["ativo"] is None or c["data"] is None:
-        raise RuntimeError("SND negócios: colunas de ativo ou data não encontradas")
-    P = {}
-    for L in linhas:
-        cod = pega(L, c["ativo"]).upper()
-        d = data_dmy(pega(L, c["data"]))
-        if not re.fullmatch(r"[A-Z0-9]{4,12}", cod) or not d:
-            continue
-        q, n = num(pega(L, c["qtd"])) or 0, num(pega(L, c["neg"])) or 1
-        x = P.setdefault(cod, {"neg": 0, "qtd": 0.0, "dias": set(), "ult": "", "pu": None, "curva": None})
-        x["neg"] += int(n)
-        x["qtd"] += q
-        x["dias"].add(d)
-        if d >= x["ult"]:
-            x["ult"], x["pu"], x["curva"] = d, num(pega(L, c["pu_med"])), num(pega(L, c["pct_curva"]))
+    P, erros, cols = {}, [], None
+    a = ini
+    while a <= fim:
+        b = min(a + dt.timedelta(days=29), fim)
+        url = URL_SND_NEG.format(ini=a.strftime("%d/%m/%Y"), fim=b.strftime("%d/%m/%Y"))
+        try:
+            r = baixar(url, timeout=300)
+            diag("snd_negocios_" + a.strftime("%Y%m%d"), url, r)
+            cab, linhas = tabela_tab(texto(r))
+            c = {"data": coluna(cab, "data"), "ativo": coluna(cab, "ativo", evitar=("situacao",)) if coluna(cab, "codigo do ativo") is None else coluna(cab, "codigo do ativo"),
+                 "qtd": coluna(cab, "quantidade"), "neg": coluna(cab, "numero de negocios") if coluna(cab, "numero de negocios") is not None else coluna(cab, "negocios"),
+                 "pu_med": coluna(cab, "pu medio") if coluna(cab, "pu medio") is not None else coluna(cab, "medio"),
+                 "pct_curva": coluna(cab, "% pu da curva") if coluna(cab, "% pu da curva") is not None else coluna(cab, "curva")}
+            if c["ativo"] is None or c["data"] is None:
+                raise RuntimeError("colunas de ativo ou data não encontradas")
+            cols = c
+            for L in linhas:
+                cod = pega(L, c["ativo"]).upper()
+                d = data_dmy(pega(L, c["data"]))
+                if not re.fullmatch(r"[A-Z0-9]{4,12}", cod) or not d:
+                    continue
+                q, n = num(pega(L, c["qtd"])) or 0, num(pega(L, c["neg"])) or 1
+                x = P.setdefault(cod, {"neg": 0, "qtd": 0.0, "dias": set(), "ult": "", "pu": None, "curva": None})
+                x["neg"] += int(n)
+                x["qtd"] += q
+                x["dias"].add(d)
+                if d >= x["ult"]:
+                    x["ult"], x["pu"], x["curva"] = d, num(pega(L, c["pu_med"])), num(pega(L, c["pct_curva"]))
+        except Exception as e:  # noqa: BLE001
+            erros.append(a.strftime("%d/%m") + "–" + b.strftime("%d/%m") + ": " + str(e)[:120])
+        a = b + dt.timedelta(days=1)
+    gravar_json("diag/snd_negocios_colunas.json", {"usadas": cols, "erros": erros})
+    if not P:
+        raise RuntimeError("SND negócios: nenhuma fatia retornou dados — " + " | ".join(erros)[:400])
     out = {cod: [x["neg"], round(x["qtd"]), len(x["dias"]), x["ult"], x["pu"], x["curva"]] for cod, x in P.items()}
     gravar_json("debentures_negocios.json", {"geradoEm": AGORA.isoformat(timespec="seconds"), "de": ini.isoformat(), "ate": fim.isoformat(),
                                              "cols": ["negocios", "quantidade", "dias_com_negocio", "ultimo", "pu_medio_ultimo", "pct_pu_curva_ultimo"],
                                              "p": out, "fonte": "SND (debentures.com.br): preços de negociação no mercado secundário"})
-    return {"papeis_negociados": len(out)}
+    res = {"papeis_negociados": len(out)}
+    if erros:
+        res["fatias_com_falha"] = erros
+    return res
 
 
 # ---------------------------------------------------------------- CVM: informes mensais de CRI e CRA
