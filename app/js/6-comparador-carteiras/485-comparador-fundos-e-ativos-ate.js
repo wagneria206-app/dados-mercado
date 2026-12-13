@@ -19,7 +19,7 @@ function cmpPeriod(F,st){
 }
 function cmpRender(kind){
   const K=cmpK(kind),st=CMPST[kind],b=$(K.body);if(!b)return;
-  if(!K.list.length){b.innerHTML='<p class="sub" style="margin-top:12px">Nenhum '+K.noun+' escolhido ainda. Busque acima ou use o botão + no ranking e na análise.</p>';return}
+  if(!K.list.length){b.innerHTML=grHtml(kind)+'<p class="sub" style="margin-top:12px">Nenhum '+K.noun+' escolhido ainda. Busque acima ou use o botão + no ranking e na análise.</p>';return}
   const miss=K.list.filter(k=>!K.files.has(k));
   if(miss.length){b.innerHTML='<p class="sub" style="margin-top:12px">Carregando '+miss.length+' '+K.noun+(miss.length>1?'s':'')+'…</p>';
     Promise.all(miss.map(k=>K.load(k).catch(()=>{const i=K.list.indexOf(k);if(i>=0)K.list.splice(i,1);K.save()}))).then(()=>{if(activeMod===(kind==="f"?"fc":"ac"))cmpRender(kind)});return}
@@ -27,7 +27,7 @@ function cmpRender(kind){
 }
 function cmpHtml(K,st){
   const Fs=K.list.map(k=>K.files.get(k)).filter(Boolean),col=j=>CMP_COLS[j%CMP_COLS.length];
-  let h='<div class="cmphead"><span class="sub">'+Fs.length+' de '+CMP_MAX+'</span><button type="button" class="link" data-cmpclear="'+K.kind+'">Limpar tudo</button><button type="button" class="link" data-cmpcsv="'+K.kind+'">Baixar tabela (CSV)</button><button type="button" class="link" data-rel="'+(K.kind==="f"?"fc":"ac")+'">Relatório PDF</button><button type="button" class="link" data-cmp2sp="'+K.kind+'">Criar carteira/proposta com estes itens</button></div>';
+  let h=grHtml(K.kind)+'<div class="cmphead"><span class="sub">'+Fs.length+' de '+CMP_MAX+'</span><button type="button" class="link" data-cmpclear="'+K.kind+'">Limpar tudo</button><button type="button" class="link" data-cmpcsv="'+K.kind+'">Baixar tabela (CSV)</button><button type="button" class="link" data-rel="'+(K.kind==="f"?"fc":"ac")+'">Relatório PDF</button><button type="button" class="link" data-cmp2sp="'+K.kind+'">Criar carteira/proposta com estes itens</button></div>';
   h+='<div class="fnchips">'+Fs.map((F,j)=>'<span class="fnchip"><i style="background:'+col(j)+'"></i><button type="button" class="link" data-'+K.open+'="'+K.key(F)+'">'+esc(K.name(F).slice(0,46))+'</button><button type="button" class="fnx" data-cmprm="'+K.kind+'|'+K.key(F)+'" aria-label="Remover">×</button></span>').join("")+'</div>';
   h+=cmpVeredito(K);
   h+=fnSeg("cmpper",FN_PER.filter(x=>x[0]!=="mes").concat([["custom","Datas livres"]]),st.per);

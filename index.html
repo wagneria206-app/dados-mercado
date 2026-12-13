@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-r0CPYkrhIeMDqWt8GQZ+zPWG6rd3aS5Z+8PlfVXMEgY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-RHh/zC4TtYGhwOuLNuN8uzMWgDHCcrSnWhBU5eiz8Yo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -5541,7 +5541,7 @@ function cmpPeriod(F,st){
 }
 function cmpRender(kind){
   const K=cmpK(kind),st=CMPST[kind],b=$(K.body);if(!b)return;
-  if(!K.list.length){b.innerHTML='<p class="sub" style="margin-top:12px">Nenhum '+K.noun+' escolhido ainda. Busque acima ou use o botão + no ranking e na análise.</p>';return}
+  if(!K.list.length){b.innerHTML=grHtml(kind)+'<p class="sub" style="margin-top:12px">Nenhum '+K.noun+' escolhido ainda. Busque acima ou use o botão + no ranking e na análise.</p>';return}
   const miss=K.list.filter(k=>!K.files.has(k));
   if(miss.length){b.innerHTML='<p class="sub" style="margin-top:12px">Carregando '+miss.length+' '+K.noun+(miss.length>1?'s':'')+'…</p>';
     Promise.all(miss.map(k=>K.load(k).catch(()=>{const i=K.list.indexOf(k);if(i>=0)K.list.splice(i,1);K.save()}))).then(()=>{if(activeMod===(kind==="f"?"fc":"ac"))cmpRender(kind)});return}
@@ -5549,7 +5549,7 @@ function cmpRender(kind){
 }
 function cmpHtml(K,st){
   const Fs=K.list.map(k=>K.files.get(k)).filter(Boolean),col=j=>CMP_COLS[j%CMP_COLS.length];
-  let h='<div class="cmphead"><span class="sub">'+Fs.length+' de '+CMP_MAX+'</span><button type="button" class="link" data-cmpclear="'+K.kind+'">Limpar tudo</button><button type="button" class="link" data-cmpcsv="'+K.kind+'">Baixar tabela (CSV)</button><button type="button" class="link" data-rel="'+(K.kind==="f"?"fc":"ac")+'">Relatório PDF</button><button type="button" class="link" data-cmp2sp="'+K.kind+'">Criar carteira/proposta com estes itens</button></div>';
+  let h=grHtml(K.kind)+'<div class="cmphead"><span class="sub">'+Fs.length+' de '+CMP_MAX+'</span><button type="button" class="link" data-cmpclear="'+K.kind+'">Limpar tudo</button><button type="button" class="link" data-cmpcsv="'+K.kind+'">Baixar tabela (CSV)</button><button type="button" class="link" data-rel="'+(K.kind==="f"?"fc":"ac")+'">Relatório PDF</button><button type="button" class="link" data-cmp2sp="'+K.kind+'">Criar carteira/proposta com estes itens</button></div>';
   h+='<div class="fnchips">'+Fs.map((F,j)=>'<span class="fnchip"><i style="background:'+col(j)+'"></i><button type="button" class="link" data-'+K.open+'="'+K.key(F)+'">'+esc(K.name(F).slice(0,46))+'</button><button type="button" class="fnx" data-cmprm="'+K.kind+'|'+K.key(F)+'" aria-label="Remover">×</button></span>').join("")+'</div>';
   h+=cmpVeredito(K);
   h+=fnSeg("cmpper",FN_PER.filter(x=>x[0]!=="mes").concat([["custom","Datas livres"]]),st.per);
@@ -5671,6 +5671,36 @@ document.addEventListener("change",e=>{const t=e.target;if(!(t&&t.dataset))retur
   else if(t.dataset.fngu!=null){FN.gu=t.value;fnRender()}
 });
 
+/* ---------- Grupos de acompanhamento (watchlists): listas nomeadas de fundos (kind "f") ou ativos de bolsa (kind "a")
+   que o usuário acompanha (por cliente, por tese). Abrir um grupo carrega a lista no comparador correspondente.
+   Ficam neste aparelho (localStorage "grupos") e entram na cópia criptografada de Ajustes (syncLocal/syncApply/
+   syncMerge), como os favoritos. Cada grupo guarda até CMP_MAX itens. */
+const GR={L:[]};
+try{const g=JSON.parse(localStorage.getItem("grupos")||"[]");if(Array.isArray(g))GR.L=g.filter(x=>x&&x.id&&(x.kind==="f"||x.kind==="a")&&Array.isArray(x.l)).slice(0,100)}catch(e){}
+function grSave(){try{localStorage.setItem("grupos",JSON.stringify(GR.L))}catch(e){}if(typeof syncMark==="function")setTimeout(syncMark,0)}
+function grDoKind(kind){return GR.L.filter(g=>g.kind===kind)}
+function grCria(kind,nome,lista){const g={id:"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:String(nome||"").slice(0,50),kind,l:(lista||[]).filter(x=>typeof x==="string").slice(0,CMP_MAX)};GR.L.unshift(g);grSave();return g}
+function grApaga(id){const i=GR.L.findIndex(g=>g.id===id);if(i<0)return;GR.L.splice(i,1);if(typeof SYNC==="object"&&SYNC.del)SYNC.del["g|"+id]=1;grSave()}
+/* abre um grupo: carrega a lista dele no comparador do seu tipo e, se já estamos na tela, re-renderiza */
+function grAbre(id){const g=GR.L.find(x=>x.id===id);if(!g)return;const L=g.l.slice(0,CMP_MAX);
+  if(g.kind==="f"){FN.cmp=L;fnSave();if(activeMod==="fc")cmpRender("f")}
+  else{AT.cmp=L;atSave();if(activeMod==="ac")cmpRender("a")}}
+/* um item está em quais grupos deste tipo (para o menu de adicionar, fase seguinte) */
+function grDoItem(kind,chave){return GR.L.filter(g=>g.kind===kind&&g.l.includes(chave))}
+function grToggleItem(id,chave){const g=GR.L.find(x=>x.id===id);if(!g)return;const i=g.l.indexOf(chave);if(i>=0)g.l.splice(i,1);else{if(g.l.length>=CMP_MAX){if(typeof alertLite==="function")alertLite("Um grupo guarda até "+CMP_MAX+" itens.");return}g.l.push(chave)}grSave()}
+function grHtml(kind){const L=grDoKind(kind),noun=kind==="f"?"fundos":"ativos";
+  return '<details class="nota" style="margin:8px 0"><summary>Grupos de acompanhamento ('+L.length+')</summary>'
+    +'<p class="sub" style="font-size:.8rem;margin:6px 0">Listas que você acompanha (por cliente, por tese). Abrir um grupo carrega os '+noun+' aqui no comparador. Ficam neste aparelho e na cópia criptografada (Ajustes), como os favoritos.</p>'
+    +(L.length?'<div class="fnchips">'+L.map(g=>'<span class="fnchip"><button type="button" class="link" data-grabre="'+g.id+'">'+esc(g.nome)+' ('+g.l.length+')</button> <button type="button" class="fnx" data-grapaga="'+g.id+'" aria-label="Apagar grupo">×</button></span>').join("")+'</div>':'<p class="sub" style="font-size:.8rem">Nenhum grupo salvo ainda.</p>')
+    +'<div class="debq" style="margin-top:8px"><div class="field"><label for="grNome_'+kind+'">Salvar a seleção atual como grupo</label><input id="grNome_'+kind+'" maxlength="50" placeholder="ex.: Cliente X — renda fixa" autocomplete="off"></div><button type="button" class="btn sec" data-grsalva="'+kind+'">Salvar grupo</button></div>'
+    +'</details>'}
+document.addEventListener("click",e=>{const g=s=>e.target.closest&&e.target.closest(s);let x;
+  if((x=g("[data-grabre]"))){grAbre(x.dataset.grabre);return}
+  if((x=g("[data-grapaga]"))){grApaga(x.dataset.grapaga);const k=activeMod==="fc"?"f":activeMod==="ac"?"a":null;if(k)cmpRender(k);return}
+  if((x=g("[data-grsalva]"))){const kind=x.dataset.grsalva,inp=$("grNome_"+kind),nome=(inp&&inp.value.trim())||("Grupo "+(grDoKind(kind).length+1)),lista=(kind==="f"?FN.cmp:AT.cmp).slice(0,CMP_MAX);
+    if(!lista.length){if(typeof alertLite==="function")alertLite("Adicione itens ao comparador antes de salvar o grupo.");return}
+    grCria(kind,nome,lista);if(activeMod==="fc"||activeMod==="ac")cmpRender(kind);return}
+});
 /* ---------- janelas móveis na página do fundo ou ativo */
 function fnJanHtml(F){
   const n=FN.jan||12,S=cmpJanSeries(F,n);if(S.length<3)return "";
@@ -6779,13 +6809,13 @@ async function syncApi(metodo,corpo){
 }
 function syncCarts(){try{return SP.carts.map(c=>{if(!c.id)c.id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);return c})}catch(e){return []}}
 function syncCmpAt(){try{return +localStorage.getItem("cmpAt")||0}catch(e){return 0}}
-function syncLocal(){return {favs:FV.l,alertas:FV.a.map(a=>({id:a.id,k:a.k,c:a.c,v:a.v})),carts:syncCarts(),del:SYNC.del,cmp:{f:FN.cmp.slice(),a:AT.cmp.slice(),at:syncCmpAt()},diario:typeof DJ==='object'?DJ.L:[],pj:typeof PJ==='object'?PJ.c:null,ops:typeof OPS==='object'?OPS.L:[],cbLog:(()=>{try{return JSON.parse(localStorage.getItem('cbLog')||'[]')}catch(e){return []}})()}}
+function syncLocal(){return {favs:FV.l,alertas:FV.a.map(a=>({id:a.id,k:a.k,c:a.c,v:a.v})),carts:syncCarts(),del:SYNC.del,cmp:{f:FN.cmp.slice(),a:AT.cmp.slice(),at:syncCmpAt()},diario:typeof DJ==='object'?DJ.L:[],pj:typeof PJ==='object'?PJ.c:null,ops:typeof OPS==='object'?OPS.L:[],cbLog:(()=>{try{return JSON.parse(localStorage.getItem('cbLog')||'[]')}catch(e){return []}})(),grupos:typeof GR==='object'?GR.L:[]}}
 function syncMerge(L,R){ // une as duas versões; o que foi apagado em qualquer aparelho continua apagado
   const del=Object.assign({},R.del||{},L.del||{}),vivo=k=>!del[k];
   const uni=(a,b,key)=>{const m=new Map();(b||[]).forEach(x=>{if(x&&vivo(key(x)))m.set(key(x),x)});(a||[]).forEach(x=>{if(x&&vivo(key(x)))m.set(key(x),x)});return [...m.values()]};
   // listas do comparador: vale a alteração mais recente (sem juntar, para que tirar um item também valha nos outros aparelhos)
   const lc=L.cmp||{},rc=R.cmp||{},cmp=(+rc.at||0)>(+lc.at||0)?rc:lc;
-  return {favs:uni(L.favs,R.favs,x=>"f|"+x.k),alertas:uni(L.alertas,R.alertas,x=>"a|"+x.id),carts:uni(L.carts,R.carts,x=>"c|"+x.id),del,cmp,diario:uni(L.diario,R.diario,x=>"d|"+x.id),pj:L.pj||R.pj||null,ops:uni(L.ops,R.ops,x=>"o|"+x.id)};
+  return {favs:uni(L.favs,R.favs,x=>"f|"+x.k),alertas:uni(L.alertas,R.alertas,x=>"a|"+x.id),carts:uni(L.carts,R.carts,x=>"c|"+x.id),del,cmp,diario:uni(L.diario,R.diario,x=>"d|"+x.id),pj:L.pj||R.pj||null,ops:uni(L.ops,R.ops,x=>"o|"+x.id),grupos:uni(L.grupos,R.grupos,x=>"g|"+x.id)};
 }
 function syncApply(D){
   const ult=new Map(FV.a.map(a=>[a.id,a.ult]));
@@ -6793,6 +6823,7 @@ function syncApply(D){
   SYNC.del=D.del||{};
   if(Array.isArray(D.carts)&&D.carts.length){SP.carts=D.carts;SP.cur=Math.min(SP.cur,SP.carts.length-1);if(typeof SP_CMP!=="undefined")SP_CMP=null}
   try{localStorage.setItem("favs",JSON.stringify(FV.l));localStorage.setItem("alertas",JSON.stringify(FV.a));localStorage.setItem("spCarts",JSON.stringify(SP.carts))}catch(e){}
+  if(Array.isArray(D.grupos)&&typeof GR==='object'){GR.L=D.grupos.filter(x=>x&&x.id&&(x.kind==="f"||x.kind==="a")&&Array.isArray(x.l));try{localStorage.setItem("grupos",JSON.stringify(GR.L))}catch(e){}}
   let mudouCmp=false;const C=D.cmp;
   if(C&&(+C.at||0)>syncCmpAt()&&Array.isArray(C.f)&&Array.isArray(C.a)){const f=C.f.filter(x=>typeof x==="string").slice(0,25),a=C.a.filter(x=>typeof x==="string").slice(0,25);
     mudouCmp=JSON.stringify(f)!==JSON.stringify(FN.cmp)||JSON.stringify(a)!==JSON.stringify(AT.cmp);FN.cmp=f;AT.cmp=a;
