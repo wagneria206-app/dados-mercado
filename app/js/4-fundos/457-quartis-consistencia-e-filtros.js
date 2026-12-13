@@ -1,7 +1,7 @@
 /* ---------- ranking de fundos: quartil na categoria (12 e 36 meses), consistência, filtros salvos e busca por objetivo
    Quartil: posição do fundo entre os pares da mesma categoria ANBIMA (ou classe CVM) e do mesmo tipo, sem exclusivos.
    Consistência (robô): % das janelas de 12 meses dos últimos 3 anos, mês a mês, em que o fundo bateu o CDI. */
-["pcdi","cons","q12","q36"].forEach(k=>{if(FN.rk[k]==null)FN.rk[k]=""});
+["pcdi","cons","q12","q36","vmax","shmin"].forEach(k=>{if(FN.rk[k]==null)FN.rk[k]=""});
 let FN_QN=-1;
 function fnQuartis(){const I=FN.idx;if(!I||FN_QN===I.rows.length)return;const C=FN.C;
   if(C.q12==null){C.q12=I.cols.length;C.q36=I.cols.length+1}
@@ -15,6 +15,8 @@ function fnRkExtra(r){const rk=FN.rk,C=FN.C;
   if(rk.cons!==""&&(C.cons==null||r[C.cons]==null||r[C.cons]<+rk.cons))return false;
   if(rk.q12!==""&&(r[C.q12]==null||r[C.q12]>+rk.q12))return false;
   if(rk.q36!==""&&(r[C.q36]==null||r[C.q36]>+rk.q36))return false;
+  if(rk.vmax!==""&&(r[C.v12]==null||r[C.v12]>+rk.vmax))return false;
+  if(rk.shmin!==""&&(r[C.sharpe]==null||r[C.sharpe]<+rk.shmin))return false;
   if(rk.prev){const p=fnPrev(r);if(rk.prev==="fi"?p:rk.prev==="prev"?!p:!(p&&[rk.prev,"ambos"].includes(fnPrevPlano(r))))return false}
   if(rk.capt){const f=fnFechado(r);if(rk.capt==="aberto"?f:!f)return false}
   return true}
@@ -29,11 +31,13 @@ function fnRkExtraSel(sel){const rk=FN.rk;
     +sel("rkQ12","Quartil em 12 meses",[["","Qualquer"],[1,"1º quartil"],[2,"1º ou 2º"]],rk.q12)
     +sel("rkQ36","Quartil em 36 meses",[["","Qualquer"],[1,"1º quartil"],[2,"1º ou 2º"]],rk.q36)
     +(FN.C.cons!=null?sel("rkCons","Consistência mínima",[["","Qualquer"],[50,"50% das janelas"],[70,"70%"],[80,"80%"],[90,"90%"],[100,"100%"]],rk.cons):'')
+    +sel("rkVmax","Volatilidade até",[["","Qualquer"],[1,"1% a.a."],[3,"3%"],[5,"5%"],[8,"8%"],[12,"12%"],[20,"20%"],[30,"30%"]],rk.vmax)
+    +sel("rkShmin","Sharpe no mínimo",[["","Qualquer"],[0,"0"],[0.5,"0,5"],[1,"1,0"],[1.5,"1,5"],[2,"2,0"]],rk.shmin)
     +sel("rkPrev","Previdência",[["","Todos os fundos"],["prev","Só previdência (PGBL e VGBL)"],["pgbl","Previdência · PGBL"],["vgbl","Previdência · VGBL"],["fi","Só fundos de investimento (sem previdência)"]],rk.prev)
     +sel("rkCapt","Captação",[["","Abertos e fechados"],["aberto","Abertos para captação"],["fechado","Fechados para captação"]],rk.capt)}
-const FN_RKX={rkPcdi:"pcdi",rkQ12:"q12",rkQ36:"q36",rkCons:"cons",rkPrev:"prev",rkCapt:"capt"};
+const FN_RKX={rkPcdi:"pcdi",rkQ12:"q12",rkQ36:"q36",rkCons:"cons",rkVmax:"vmax",rkShmin:"shmin",rkPrev:"prev",rkCapt:"capt"};
 /* busca por objetivo e filtros salvos */
-const FN_RK0={prev:"",capt:"",tipo:"",cls:"",anb:"",pl:10e6,cot:0,exc:0,qual:1,prof:0,txt:"",sort:"r12",dir:-1,n:50,ges:"",adm:"",tmax:"",amax:"",rmax:"",idade:"",pcdi:"",cons:"",q12:"",q36:""};
+const FN_RK0={prev:"",capt:"",tipo:"",cls:"",anb:"",pl:10e6,cot:0,exc:0,qual:1,prof:0,txt:"",sort:"r12",dir:-1,n:50,ges:"",adm:"",tmax:"",amax:"",rmax:"",idade:"",pcdi:"",cons:"",q12:"",q36:"",vmax:"",shmin:""};
 function fnClsIdx(re){const j=(FN.idx.classes||[]).findIndex(x=>re.test(fnNorm(x||"")));return j<0?"":String(j)}
 function fnObjetivos(){return [
   ["Caixa: renda fixa com resgate até D+1, acima de 100% do CDI e taxa até 0,5%",{cls:fnClsIdx(/^renda fixa$/),rmax:"1",pcdi:"100",tmax:"0.5",pl:50e6,sort:"r12"}],
