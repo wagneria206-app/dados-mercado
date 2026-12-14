@@ -231,7 +231,7 @@ Lista refeita pela montagem (`python app/build.py`) a cada mudança.
 - `610-dolar-futuro-b3-e-dolar.js` — Dólar futuro (B3) e dólar justo (18 KB)
 - `611-resumo-da-semana.js` — Mercado › Semana: o que mudou nos últimos 5 pregões, leitura automática, destaques da Bolsa e agenda da próxima semana (com PDF) (10 KB)
 - `612-saude-dos-emissores.js` — Mercado › Crédito: saúde financeira dos emissores de debêntures (balanços na CVM) (11 KB)
-- `613-saude-dos-bancos.js` (8 KB)
+- `613-saude-dos-bancos.js` (9 KB)
 - `614-radar.js` (12 KB)
 - `615-dolar-ptax-do-banco-central.js` — Dólar: PTAX do Banco Central (16 KB)
 - `616-curva-de-credito.js` (7 KB)
