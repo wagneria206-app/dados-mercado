@@ -71,6 +71,18 @@ O app **dá notas e aponta oportunidades, mas deixa a decisão com o usuário.**
 - **ETFs americanos:** coletados do **Stooq** (CSV diário, símbolo `ticker.us`). Os ETFs de renda fixa da B3 entram
   pelos arquivos diários consolidados (ficam fora do COTAHIST).
 - **CDB/LCI/LCA** de bancos não têm fonte pública oficial: entram pela taxa contratada informada.
+- **Devedor/cedente de CRI/CRA (lacuna antiga) — fonte encontrada (dez/2026):** ANBIMA Data, base "Ofertas
+  Públicas – Cedentes e Devedores" (`data.anbima.com.br`), lançada em 19/10/2026. Traz identificação e CNPJ de
+  cedente/devedor, emissor, código da oferta, processo CVM, **código de negociação** (amarra ao ativo), nº de séries,
+  datas e valor encerrado da oferta. Limites: cobre só ofertas **encerradas a partir de dez/2025** (não há devedor de
+  papéis anteriores); **consulta é gratuita** (conta pessoa física na plataforma), mas o **download em Excel / base
+  completa é só para associados** — e associado é **instituição**, não pessoa física (aprovação do Conselho de Ética +
+  quota patrimonial + documentação via SSM); **sem API aberta** para essa base. PLANO acordado: o usuário (conta
+  gratuita, pessoa física) baixa/copia o que a plataforma permitir e envia ao Claude, que enriquece o robô de CRI/CRA
+  cruzando pelo **código de negociação**; daqui pra frente o robô acumula e a base vai ficando completa com o tempo.
+  (A ANBIMA também publica preço/taxa indicativa de secundário de debêntures/CRI/CRA — feed em `developers.anbima.com.br`,
+  OAuth2, que exige credencial; e índices IMA/IDA, preços indicativos, agenda de eventos e preços de FIDC — ver §8,
+  "fontes ANBIMA a avaliar".)
 - **Cache dos dados (#194):** todos os carregadores usam `fetch(..., {cache:"no-cache"})` — revalida com o servidor
   e recebe `304` quando o dado não mudou (rápido, sem rebaixar os MB). O `roboJson` era a exceção (`?t=Date.now()` +
   `no-store`, que desligava o cache); foi alinhado ao padrão. Ao acrescentar um carregador, use `no-cache`.
@@ -82,8 +94,10 @@ O app **dá notas e aponta oportunidades, mas deixa a decisão com o usuário.**
   Network/Console no navegador e rodar `sudo systemctl start wf@bancos.service` / `wf@emissores.service` + publicar.
   O código das telas (`612`/`613`) está correto; o problema é de dados/publicação, não de código.
 - **Do workspace do Claude (nuvem):** o proxy só alcança o GitHub e os registries de pacote; Cloudflare, B3, Stooq e
-  CVM **não** são alcançáveis de lá, e a API de escrita do GitHub além de merge de PR é bloqueada (não dá para apagar
-  branches nem mexer no Pages a partir do workspace — isso o usuário faz pela web).
+  CVM **não** são alcançáveis de lá. A API de escrita do GitHub a partir do workspace **permite** merge de PR, **fechar
+  PR** e **disparar workflow** (`workflow_dispatch`), mas **bloqueia apagar refs de branch e mexer no Pages**. Por isso
+  a limpeza de branches é feita por um **workflow** que roda dentro do GitHub (`limpar-branches-mergeadas.yml`, com
+  `contents: write`); o Pages é desligado pela web.
 
 ## 7. Segredos e contas (valores nunca aqui — repo público)
 
@@ -95,8 +109,22 @@ de preferência, o token da Cloudflare. Procedimento completo de recuperação e
 
 ## 8. Estado atual / pendências operacionais (nov–dez/2026)
 
-- Limpar no GitHub as ~86 branches antigas de dados/trabalho (ficar só com `main` e a do Dependabot) — pela web.
-- Desligar o GitHub Pages (serve cópia velha): Settings → Pages → Source → None.
+- **GitHub — faxina CONCLUÍDA (dez/2026):** de 89 → **2 branches** (só `main` e `estado`). As 72 já mergeadas + 14
+  antigas sem PR foram apagadas por um **workflow sob demanda** (`.github/workflows/limpar-branches-mergeadas.yml`,
+  parametrizado: recebe a lista no "Run workflow", protege `main`/`estado` sempre; pronto para a próxima faxina).
+  PRs abertos zerados: **#197** (conserto do SND em fatias) mergeado; **#174** (degradação opções/aluguel) fechado por
+  já estar na `main`. **GitHub Pages desativado** pelo usuário. Obs.: a conta no navegador precisa ser a **dona de
+  `wagneria206-app`** (admin) — com outra conta, as telas de Settings/Pages e as lixeiras de branch dão 404/somem.
+- **Fontes ANBIMA a avaliar (dez/2026) — o que mais interessa e ainda não temos:**
+  - **Preço/taxa indicativa de secundário (debêntures, CRI, CRA)** — o "preço justo" diário da ANBIMA. Cruzado com o PU
+    de curva, revela **ágio/deságio** do papel (se está caro ou barato vs. o teórico) — sinal que hoje não temos (o SND
+    dá negócio bruto, não preço de referência). **Prioridade.** Grátis: 5 últimos dias na plataforma; histórico/feed
+    (`developers.anbima.com.br`, OAuth2) exige credencial/associação.
+  - **Índices IMA e IDA (Índice de Debêntures ANBIMA) e sub-índices** (ex.: IDA-DI, IDA-IPCA) — benchmarks oficiais de
+    renda fixa para comparar carteira/papel. Em geral públicos.
+  - **Preços de FIDC** — a ANBIMA passou a precificar FIDCs; o app tem módulo FIDC mas sem fonte de preço.
+  - **Agenda de eventos** (pagamentos/amortizações) de debêntures/CRI/CRA — fluxo futuro, útil para o módulo de crédito.
+  - **Cedentes/devedores de CRI/CRA** — ver §6 (lacuna do devedor; fonte e plano já definidos).
 - **Backup — EM ABERTO, adiado pelo usuário (dez/2026).** Decidido ir para a nuvem (off-site), mas o Cloudflare R2
   (e B2/Wasabi/AWS) **pede cartão de crédito** mesmo no plano grátis, e o usuário não quer dar cartão. Opções sem
   cartão em avaliação: (a) um **drive pessoal** (Google Drive 15 GB, Mega 20 GB, OneDrive 5 GB) via **rclone** —
@@ -119,7 +147,11 @@ de preferência, o token da Cloudflare. Procedimento completo de recuperação e
 
 ### PRs desta fase (dez/2026)
 `#190` FIDC classe-única×multiclasse · `#191` corrige a aba de crédito (módulo fora do escopo da IIFE) · `#192` backup
-inclui o código · `#193` recuperação + este contexto · `#194` cache dos dados (no-cache) · `#195` backup para a nuvem (R2).
+inclui o código · `#193` recuperação + este contexto · `#194` cache dos dados (no-cache) · `#195` backup para a nuvem (R2) ·
+`#196` atualiza este contexto · `#197` SND em fatias de 30 dias (evita HTTP 500) · `#198` filtros de volatilidade/Sharpe
+no ranking de fundos · `#199` Veredito WF usa 25 fundos (era 8) · `#200`–`#202` grupos de acompanhamento (núcleo +
+comparador + sync; botões em fundos; botões na bolsa) · `#203` grupos: renomear e editar itens · `#204`/`#205` workflow
+de limpeza de branches (criação e versão parametrizada).
 
 ## 9. Mapa dos documentos
 
