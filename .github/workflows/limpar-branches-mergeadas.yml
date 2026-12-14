@@ -1,0 +1,47 @@
+name: Limpar branches mergeadas
+
+# Apaga, sob demanda, as branches de funcionalidades cujo PR ja foi mergeado na main.
+# Rode em: aba Actions -> "Limpar branches mergeadas" -> Run workflow.
+# NAO toca em: main, estado, nem em nenhuma branch fora da lista abaixo.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  limpar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Apagar branches ja mergeadas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          BRANCHES="app-favoritos app-v4 ativos-fix1 ativos-fix2 ativos-robo auditoria \
+            auto-atualiza b3mais b3tic bolsa-eua caixas-graficos calc1 \
+            cenarios-titulos checagem comparar-25 cor-caixas correcoes-1 credgraf \
+            credhist curvas curvas-app curvas-aprox curvas-pos dados-v3 \
+            dolar dolar2 dolfut escada-anual escada-sem-parcelas escada-tabela-anual \
+            escada-todos estilo-restaurar estrutura fixtd fluxo-risco fontes3 \
+            fontes4 fund2 fundamentos fundos-app fundos-cmp20 fundos-fix1 \
+            fundos-fix2 fundos-robo fundos-v2 graficos-v2 inflacao intradiario \
+            intradiario2 ipca95 limpeza medias mercado-novo mercado-sem-credito \
+            mercado2 opp-historico opp-todos otimizacao parcelas-renda-educa posicao-real \
+            propostas robo-cri-cra-termos robos-docs robos-v3 seguranca sem-carteira-2 \
+            sem-focus sem-salvar semcarteira simulador-relatorio sync-comparador timeouts"
+          ok=0; skip=0
+          for b in $BRANCHES; do
+            if [ "$b" = "main" ] || [ "$b" = "estado" ]; then
+              echo "protegida, pulando: $b"; continue
+            fi
+            if gh api -X DELETE "repos/$REPO/git/refs/heads/$b" >/dev/null 2>&1; then
+              echo "apagada: $b"; ok=$((ok+1))
+            else
+              echo "ja nao existia: $b"; skip=$((skip+1))
+            fi
+          done
+          echo "----"
+          echo "apagadas: $ok | ja inexistentes: $skip"
