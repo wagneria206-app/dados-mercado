@@ -1,7 +1,7 @@
 /* ---------- Mercado › Crédito: saúde financeira dos emissores de debêntures (balanços na CVM) */
 // Dados do robô scripts/emissores.py (ramo "emissores"). Colunas de cada balanço:
 // receita, ebitda, ebit, desp_fin, lucro, caixa, divida_cp, divida_lp, pl, ativo_circ, passivo_circ, fim
-const EM={d:null,err:null,load:null,q:"",abre:null,ord:"risco"};
+const EM={d:null,err:null,load:null,q:"",abre:null,ord:"risco",nv:"0"}; // nv: filtro de situação ("0" = todos)
 function emBoot(){if(EM.d||EM.load||EM.err)return;EM.load=fetch(DADOS_RAIZ+"emissores/emissores.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(d=>{EM.d=d;EM.load=null;if(activeMod==="cr")mkCalc();else if(activeMod==="sp"&&typeof spRun==="function")spRun();else if(activeMod==="pc"&&typeof ftRefaz==="function")ftRefaz()}).catch(e=>{EM.err=e;EM.load=null})}
 function emCalc(e){
   const A=Object.keys(e.a||{}).sort(),Q=Object.keys(e.q||{}).sort();if(!A.length&&!Q.length)return null;
@@ -39,13 +39,13 @@ function emParesLeitura(x){if(!x)return null;const {s,p,c}=x,set=nomeCx(s),t=[];
 function emHtml(){
   if(!EM.d){emBoot();return EM.err?'<h3>Saúde financeira dos emissores</h3><p class="sub">Esta análise aparece depois da primeira coleta do robô de emissores no servidor (balanços da CVM).</p>':'<h3>Saúde financeira dos emissores</h3><p class="sub">Carregando os balanços dos emissores…</p>'}
   const L=[];Object.entries(EM.d.e).forEach(([cnpj,e])=>{const c=emCalc(e);if(c)L.push(Object.assign({cnpj,n:e.n,deb:e.deb},c))});
-  const q=fnNorm(EM.q);const V=L.filter(x=>!q||fnNorm(x.n+" "+x.deb.join(" ")).includes(q));
+  const q=fnNorm(EM.q);const V=L.filter(x=>(EM.nv==="0"||x.nivel===+EM.nv)&&(!q||fnNorm(x.n+" "+x.deb.join(" ")).includes(q)));
   V.sort(EM.ord==="risco"?(a,b)=>b.s-a.s||(b.lev||99)-(a.lev||99):EM.ord==="lev"?(a,b)=>(b.lev==null?99:b.lev)-(a.lev==null?99:a.lev):(a,b)=>a.n.localeCompare(b.n));
   const cnt=[1,2,3].map(n=>L.filter(x=>x.nivel===n).length);
   const f=(v,d,suf)=>v==null||!isFinite(v)?'—':fx(v,d)+(suf||'');
   let h='<h3>Saúde financeira dos emissores</h3><p class="sub">Balanços entregues à CVM pelos emissores das debêntures do app: dívida líquida sobre EBITDA (quantos anos de geração de caixa pagam a dívida), cobertura de juros, liquidez e dívida que vence em 12 meses. Últimos 12 meses quando há quatro trimestres; senão, o último balanço anual.</p>'
     +'<div class="fnkpis">'+tecKp("Emissores analisados",fx(L.length,0),'com balanço na CVM')+[1,2,3].map(n=>tecKp(EM_NV[n],fx(cnt[n-1],0),n===1?'dívida baixa e juros cobertos':n===2?'algum indicador no limite':'dívida alta, juros pesados ou prejuízo')).join("")+'</div>'
-    +'<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;margin:8px 0"><div class="field" style="min-width:220px;flex:1"><label for="emQ">Emissor ou código da debênture</label><input id="emQ" value="'+esc(EM.q)+'" autocomplete="off"></div>'+fnSeg("emord",[["risco","Mais frágeis primeiro"],["lev","Maior alavancagem"],["nome","Nome"]],EM.ord)+'</div>';
+    +'<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;margin:8px 0"><div class="field" style="min-width:220px;flex:1"><label for="emQ">Emissor ou código da debênture</label><input id="emQ" value="'+esc(EM.q)+'" autocomplete="off"></div>'+fnSeg("emord",[["risco","Mais frágeis primeiro"],["lev","Maior alavancagem"],["nome","Nome"]],EM.ord)+'</div>'+'<div style="margin:4px 0 8px"><div class="label" style="margin-bottom:4px">Situação</div>'+fnSeg("emnv",[["0","Todos ("+fx(L.length,0)+")"],["3",EM_NV[3]+" ("+fx(cnt[2],0)+")"],["2",EM_NV[2]+" ("+fx(cnt[1],0)+")"],["1",EM_NV[1]+" ("+fx(cnt[0],0)+")"]],EM.nv)+'</div>';
   h+='<div class="tablewrap" style="max-height:none"><table class="ctab"><thead><tr><th style="text-align:left">Emissor</th><th>Situação</th><th>Dívida líq./EBITDA</th><th class="c-ph">Cobertura de juros</th><th class="c-ph">Liquidez corrente</th><th class="c-ph c-sm">Dívida em 12 meses</th><th class="c-ph c-md">Balanço</th></tr></thead><tbody>';
   V.slice(0,80).forEach(x=>{
     h+='<tr><td style="text-align:left"><button type="button" class="link" data-emficha="'+x.cnpj+'" title="Abrir a ficha do emissor">'+esc(x.n)+'</button><br><small>'+x.deb.length+' debênture'+(x.deb.length>1?'s':'')+(x.alerta.length?' · '+esc(x.alerta.join(", ")):'')+'</small></td>'
@@ -54,11 +54,12 @@ function emHtml(){
       +[["Dívida líquida / EBITDA","lev",1,"x",-1],["Cobertura de juros (EBITDA / despesa financeira)","cob",1,"x",1],["Liquidez corrente","liq",2,"",1],["Dívida que vence em 12 meses","cp",0,"%",-1]].map(([n,k,d,u,bom])=>{const a=P.c[k],b=P.p[k],cl=a==null||b==null?'':(a-b)*bom>0?'pos':(a-b)*bom<0?'neg':'';return '<tr><td style="text-align:left">'+n+'</td><td class="'+cl+'"><b>'+f(a,d,u)+'</b></td><td>'+f(b,d,u)+'</td></tr>'}).join("")+'</tbody></table></div>':(EM.d.e[x.cnpj]&&EM.d.e[x.cnpj].s?'<p class="sub">Menos de 4 emissores do setor com balanço: sem comparação com pares.</p>':''))+'<div class="label">Histórico anual</div><div class="tablewrap" style="max-height:none"><table class="ctab"><thead><tr><th style="text-align:left">Ano</th><th>Receita</th><th>EBITDA</th><th>Lucro</th><th>Dívida líquida</th><th>Dív. líq./EBITDA</th></tr></thead><tbody>'
       +x.hist.map(r=>'<tr><td style="text-align:left">'+r.y+'</td><td>'+fnMoney(r.rec)+'</td><td>'+fnMoney(r.ebitda)+'</td><td>'+fnMoney(r.ll)+'</td><td>'+fnMoney(r.dl)+'</td><td>'+f(r.lev,1,'x')+'</td></tr>').join("")+'</tbody></table></div><p class="sub" style="font-size:.8rem">Debêntures: '+x.deb.map(esc).join(", ")+'.</p></td></tr>'}
   });
+  if(!V.length)h+='<tr><td colspan="7" style="text-align:left"><span class="sub">Nenhum emissor nesta situação'+(q?' com esse nome':'')+'.</span></td></tr>';
   h+='</tbody></table></div>'+(V.length>80?'<p class="sub">Mostrando 80 de '+V.length+'. Use a busca para achar os demais.</p>':'')
     +'<p class="sub" style="font-size:.8rem">Fonte: CVM (cadastro de companhias abertas, DFP e ITR), coletados em '+fdate(Date.parse(EM.d.geradoEm))+'. EBITDA = resultado antes do financeiro + depreciação e amortização do fluxo de caixa do último ano. Emissores sem registro de companhia aberta na CVM (como muitas debêntures de infraestrutura de empresas fechadas) e securitizadoras ficam de fora. Situação: classificação do app pelos indicadores, não é nota de agência. Pares: emissores de debêntures do mesmo setor de atividade no cadastro da CVM (mediana, com 4 ou mais pares).</p>';
   return h;
 }
-document.addEventListener("click",e=>{const x=e.target.closest&&e.target.closest("[data-emabre],[data-emord]");if(!x)return;if(x.dataset.emabre)EM.abre=EM.abre===x.dataset.emabre?null:x.dataset.emabre;if(x.dataset.emord)EM.ord=x.dataset.emord;mkCalc()});
+document.addEventListener("click",e=>{const x=e.target.closest&&e.target.closest("[data-emabre],[data-emord],[data-emnv]");if(!x)return;if(x.dataset.emabre)EM.abre=EM.abre===x.dataset.emabre?null:x.dataset.emabre;if(x.dataset.emord)EM.ord=x.dataset.emord;if(x.dataset.emnv)EM.nv=x.dataset.emnv;mkCalc()});
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="emQ"){EM.q=e.target.value;clearTimeout(EM.tq);EM.tq=setTimeout(()=>{mkCalc();const i=$("emQ");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350)}});
 function emSelo(nome){ // selo curto da saúde do emissor de debênture, para a carteira
   if(!EM.d){emBoot();return ""}const k=bkNome(nome);if(k.length<4)return "";
