@@ -208,7 +208,7 @@ Lista refeita pela montagem (`python app/build.py`) a cada mudança.
 
 **`js/9-mercado-abas-e-inicio/`** — Mercado: abas Juros, Crédito, Inflação, Índices e Dólar; dados dos robôs; busca, ajustes e apresentação; inicialização
 
-- `586-ficha-do-emissor.js` (16 KB)
+- `586-ficha-do-emissor.js` (17 KB)
 - `588-fidc.js` (5 KB)
 - `589-oportunidades-do-dia.js` (22 KB)
 - `591-oportunidades.js` (15 KB)
@@ -228,7 +228,7 @@ Lista refeita pela montagem (`python app/build.py`) a cada mudança.
 - `607-ideias-da-semana.js` (5 KB)
 - `608-ofertas-publicas.js` (4 KB)
 - `609-agenda-do-mercado.js` (11 KB)
-- `610-dolar-futuro-b3-e-dolar.js` — Dólar futuro (B3) e dólar justo (17 KB)
+- `610-dolar-futuro-b3-e-dolar.js` — Dólar futuro (B3) e dólar justo (18 KB)
 - `611-resumo-da-semana.js` — Mercado › Semana: o que mudou nos últimos 5 pregões, leitura automática, destaques da Bolsa e agenda da próxima semana (com PDF) (10 KB)
 - `612-saude-dos-emissores.js` — Mercado › Crédito: saúde financeira dos emissores de debêntures (balanços na CVM) (11 KB)
 - `613-saude-dos-bancos.js` (8 KB)

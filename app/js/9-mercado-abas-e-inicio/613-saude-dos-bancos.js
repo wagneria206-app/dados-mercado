@@ -11,7 +11,7 @@ function bkSaudeCalc(b){
   if(u.capital_principal!=null&&u.capital_principal<8){s+=1;al.push("pouco capital principal")}
   if(u.risco_eh!=null){if(u.risco_eh>12){s+=3;al.push("muito crédito em risco (E a H)")}else if(u.risco_eh>7){s+=1;al.push("crédito em risco acima do normal")}}
   if(u.roe!=null&&u.roe<0){s+=a&&a.roe!=null&&a.roe<0?3:2;al.push(a&&a.roe!=null&&a.roe<0?"prejuízo em dois trimestres seguidos":"prejuízo no trimestre")}
-  if(u.alavancagem!=null&&u.alavancagem<4){s+=1;al.push("alavancagem alta")}
+  if(u.alavancagem!=null&&u.alavancagem>0&&u.alavancagem<4){s+=1;al.push("alavancagem alta")}
   if(a&&u.basileia!=null&&a.basileia!=null&&a.basileia-u.basileia>2){s+=1;al.push("Basileia caindo")}
   return {d:ds[ds.length-1],u,a,ds,s,al,nivel:s<=1?1:s<=3?2:3};
 }

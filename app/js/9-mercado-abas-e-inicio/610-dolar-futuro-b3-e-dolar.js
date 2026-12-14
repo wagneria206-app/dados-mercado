@@ -37,9 +37,9 @@ function fxBEER(spot){
   return {beta,r2,sd,fair,dev:(spot/fair-1)*100,n:use.length,from:use[0],to:use[use.length-1],embiOk,fitted:use.map((m,i)=>[fxYmT(m),Math.exp(fit[i])]),U,coOk};
 }
 function fxMulti(S,opt){
-  opt=opt||{};const NW=window.innerWidth<640,W=NW?420:chartW(),H=NW?300:chartH(240,W),PL=NW?44:52,PR=10,PT=14,PB=28;
+  opt=opt||{};const NW=window.innerWidth<640,W=NW?420:(opt.w||chartW()),H=NW?300:chartH(240,W),PL=NW?44:52,PR=10,PT=14,PB=28;
   let lo=Infinity,hi=-Infinity,t0=Infinity,t1=-Infinity;S.forEach(s=>s.pts.forEach(([t,v])=>{if(!isFinite(v))return;lo=Math.min(lo,v);hi=Math.max(hi,v);t0=Math.min(t0,t);t1=Math.max(t1,t)}));if(!isFinite(lo))return "";
-  const pad=(hi-lo)*0.06||0.05;lo-=pad;hi+=pad;const st=niceStep((hi-lo)/5);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+  const mn=lo,pad=(hi-lo)*0.06||0.05;lo-=pad;hi+=pad;const st=niceStep((hi-lo)/5);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;if(opt.lo0&&mn>=0&&lo<0)lo=0; // lo0: série sem negativos não desce o eixo abaixo de zero
   const X=t=>PL+(t-t0)/Math.max(1,t1-t0)*(W-PL-PR),Y=v=>PT+(hi-v)/(hi-lo)*(H-PT-PB);
   let g='';for(let v=lo;v<=hi+st/2;v+=st){const y=Y(v);g+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-dasharray="2 4"/><text x="'+(PL-6)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end">'+fx(v,st>=1?0:Math.abs(st*10-Math.round(st*10))<1e-9?1:2)+'</text>'}
   const ny=(t1-t0)/DAY/365.25,ticks=[];if(opt.months){const d=new Date(t0);let k=d.getUTCFullYear()*12+d.getUTCMonth();const sm=Math.max(1,Math.ceil((ny*12)/(NW?5:10)));for(;;k+=sm){const t=Date.UTC(Math.floor(k/12),k%12,1);if(t>t1)break;if(t>=t0)ticks.push([t,mname(k)])}}
