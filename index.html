@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+lP3MzUIuykh0/IZPQhFSVIB6zASRgJVo0E6o3ZnTdo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-o9fZDCFwz1WeF7RQyXfbLVNuakgXNIhieurzFJvN49Y='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -7136,7 +7136,7 @@ function spPosCalc(c,its,Ds){
     p.mv.forEach(m=>{if(m.d>dv)return;const lv=spAt(p.S,m.d);if(!lv){p.sem.push(m.d);return}const q=m.q||Math.abs(m.v)/lv[1];   // fundo com quantidade de cotas informada: vale a quantidade do extrato
       if(m.v>0){p.lotes.push({d:m.d,q,custo:m.v,lv:lv[1]});p.cotas+=q;p.apl+=m.v;p.cf.push([m.d,-m.v])}
       else{let r=q;p.resg+=-m.v;p.cf.push([m.d,-m.v]);while(r>1e-12&&p.lotes.length){const l=p.lotes[0],t=Math.min(r,l.q),f=t/l.q;l.custo-=l.custo*f;l.q-=t;r-=t;if(l.q<=1e-12)p.lotes.shift()}p.cotas=p.lotes.reduce((a,l)=>a+l.q,0)}});
-    const lv=spAt(p.S,dv);p.lvF=lv?lv[1]:null;p.v=p.lvF?p.cotas*p.lvF:0;p.custo=p.lotes.reduce((a,l)=>a+l.custo,0);
+    const lv=spAt(p.S,dv);p.lvF=lv?lv[1]:null;p.lvD=lv?lv[0]:null;p.v=p.lvF?p.cotas*p.lvF:0;p.custo=p.lotes.reduce((a,l)=>a+l.custo,0);
     // IR estimado se resgatasse hoje, lote a lote
     const A=p.x.t==="a"&&AT.files.get(p.x.k),pr=A&&A.I?(d=>{let r=null;for(let j=0;j<A.I.length;j++){const dd=AT.cal[A.I[j]];if(dd<=d)r=A.R[j];else break}return r}):null;
     p.ir=0;p.lotes.forEach(l=>{const dias=(Date.parse(dv)-Date.parse(l.d))/DAY,vl=l.q*p.lvF;let g=vl-l.custo;
@@ -7169,7 +7169,9 @@ function spPosHtml(c,its,Ds){
   SP_POS={c,X};
   const {P,T,dv,d0,pts}=X,kp=(a,b,cc)=>'<div class="fnkp"><span>'+a+'</span><b>'+b+'</b>'+(cc?'<small>'+cc+'</small>':'')+'</div>',pct=v=>v==null?'—':fnPct(v),pa=v=>v==null?'—':fnPctT(v*100)+' a.a.';
   const dvs=fdate(Date.parse(dv+"T00:00:00Z")),d0s=fdate(Date.parse(d0+"T00:00:00Z"));
+  const hoje=new Date().toISOString().slice(0,10),atraso=Math.round((Date.parse(hoje)-Date.parse(dv))/DAY),temFundo=P.some(p=>p.x.t==="f");
   let h='<section class="panel" data-reltit="Posição atual (aplicações reais)"><h3>Posição atual</h3><p class="sub">Com as aplicações e os resgates informados, de '+d0s+' até '+dvs+' (último dia com dados de todos os itens).</p>'+rmSel(X);
+  if(atraso>=7)h+='<p class="warn" style="font-size:.84rem;margin:2px 0 8px">⚠ Os dados mais recentes são de <b>'+dvs+'</b> (há '+atraso+' dias). '+(temFundo?'A cota dos fundos vem da base mensal da CVM, que sai com semanas de atraso — a cota do mês atual ainda não saiu. ':'')+'O saldo pode divergir do extrato da instituição, ainda mais em itens voláteis que se moveram desde essa data. Confira a data da cota em cada linha.</p>';
   h+='<div class="fnkpis">'+kp("Valor aplicado",brl(T.apl),T.resg?'resgatado '+brl(T.resg):'')+kp("Valor atual",brl(T.v),'líquido de IR (estimado) '+brl(T.liq))+kp("Ganho",'<span class="'+(T.ganho>=0?'pos':'neg')+'">'+brl(T.ganho)+'</span>','se estivesse no CDI: '+brl(T.seCdi))
     +kp("Rentabilidade da carteira",pct(T.twr),T.cdi!=null&&T.twr!=null&&T.cdi>0?(T.twr>0?fx(T.twr/T.cdi*100,0)+'% do CDI':'CDI '+fnPctT(T.cdi)):'por cotas, sem efeito dos aportes')
     +kp("Rentabilidade do cliente (TIR)",pa(T.tir),T.tirLiq!=null?'líquida de IR '+pa(T.tirLiq):'')
@@ -7209,7 +7211,7 @@ function spPosProd(x){const nm=String(spItemNome(x)),sm=t=>t?'<small style="disp
   if(cod)return '<b>'+esc((pr&&pr!=="Outro"?pr+" ":"")+cod)+'</b>'+sm(em||nm.replace(/^\S+\s*·\s*/,"").replace(/\s*\([^()]*\)\s*$/,""));
   return esc(nm.replace(/\s*\([^()]*\)\s*$/,"")||nm)+sm(em)}
 function spPosTabela(c,P,T){
-  if(!SP_CRED.L)spCredLoad();const totW=c.itens.reduce((a,x)=>a+(+x.w||0),0)||1,pct=v=>v==null?'—':fnPct(v),G=new Map();
+  if(!SP_CRED.L)spCredLoad();const hoje=new Date().toISOString().slice(0,10),totW=c.itens.reduce((a,x)=>a+(+x.w||0),0)||1,pct=v=>v==null?'—':fnPct(v),G=new Map();
   P.forEach(p=>{const g=spGrupo(p.x);if(!G.has(g))G.set(g,[]);G.get(g).push(p)});
   const ord=[...G.keys()].sort((a,b)=>{const ia=SP_GRP_ORD.indexOf(a),ib=SP_GRP_ORD.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,"pt-BR")});
   const NC=9;let h='<div class="tablewrap" style="max-height:none;margin-top:10px"><table class="ctab sppos">';
@@ -7218,8 +7220,9 @@ function spPosTabela(c,P,T){
       +'<tr class="spgrph"><th></th><th style="text-align:left">Produto</th><th class="c-sm">Vencimento</th><th class="c-md" style="text-align:left">Taxa de aplicação</th><th class="c-ph">Quantidade</th><th class="c-ph">Preço (R$)</th><th class="c-sm">Saldo líquido (R$)</th><th>Saldo bruto (R$)</th><th>Peso atual</th></tr>';
     L.forEach(p=>{const x=p.x,j=c.itens.indexOf(x),v=spVenc(x),q=typeof spQtd==="function"?spQtd(x):null,g2=p.v+p.resg-p.apl;
       const tx=x.t==="s"&&x.rf?spRfLab(x.rf,+x.x||0):'—',pu=q>0&&p.v>0?p.v/q:null;
+      const defC=p.lvD&&p.lvD.slice(0,7)<hoje.slice(0,7),cotaNota=(x.t==="f"&&p.lvD)?'<small style="display:block;color:'+(defC?'var(--warn)':'var(--muted)')+'">cota de '+fdate(Date.parse(p.lvD+"T00:00:00Z"))+(defC?' ⚠':'')+'</small>':'';
       h+='<tr class="sppl"><td><button type="button" class="sppm" data-spposab="'+j+'" aria-expanded="false" aria-label="Ver o desempenho">+</button></td><td style="text-align:left" class="tw"><i class="fndot" style="background:'+CMP_COLS[j%CMP_COLS.length]+'"></i>'+spPosProd(x)+'</td>'
-        +'<td class="c-sm">'+(v?fdate(Date.parse(v.d+"T00:00:00Z")):'—')+'</td><td class="c-md" style="text-align:left">'+esc(tx)+'</td><td class="c-ph">'+(q>0?fx(q,spQd(q)):'—')+'</td><td class="c-ph">'+(pu?fx(pu,x.t==="a"?2:x.t==="f"||pu<100?6:4):'—')+'</td>'
+        +'<td class="c-sm">'+(v?fdate(Date.parse(v.d+"T00:00:00Z")):'—')+'</td><td class="c-md" style="text-align:left">'+esc(tx)+'</td><td class="c-ph">'+(q>0?fx(q,spQd(q)):'—')+'</td><td class="c-ph">'+(pu?fx(pu,x.t==="a"?2:x.t==="f"||pu<100?6:4):'—')+cotaNota+'</td>'
         +'<td class="c-sm">'+fx(p.liq,2)+'</td><td><b>'+fx(p.v,2)+'</b></td><td><b>'+(T.v?fx(p.v/T.v*100,1)+'%':'—')+'</b></td></tr>'
         +'<tr class="spdet" hidden><td></td><td colspan="'+(NC-1)+'" style="text-align:left"><div class="spdetg">'
         +[["Aplicado",brl(p.apl)+(p.resg?' · resgatado '+brl(p.resg):'')],["Desde",fdate(Date.parse(p.mv[0].d+"T00:00:00Z"))],["Ganho",'<span class="'+(g2>=0?'pos':'neg')+'">'+brl(g2)+'</span>'],["Rentabilidade (cotas)",pct(p.ret)],

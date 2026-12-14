@@ -178,7 +178,7 @@ Lista refeita pela montagem (`python app/build.py`) a cada mudança.
 - `545-proximas-divulgacoes-do-ibge-calendario.js` — Próximas divulgações do IBGE (calendário oficial, lido direto pelo navegador; se não carregar, a seção some) (3 KB)
 - `546-calendario-dos-eua.js` (4 KB)
 - `550-mercado-resumo-capital-estrangeiro-banco.js` — Mercado › Resumo: capital estrangeiro (Banco Central) e risco-país implícito (3 KB)
-- `555-sptemmov.js` (18 KB)
+- `555-sptemmov.js` (19 KB)
 - `557-relatorio-mensal-do-cliente.js` (7 KB)
 - `558-painel-da-carteira.js` (12 KB)
 - `559-politica-e-rebalanceamento.js` (8 KB)
