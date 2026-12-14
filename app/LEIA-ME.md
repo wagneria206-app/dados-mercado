@@ -223,7 +223,7 @@ Lista refeita pela montagem (`python app/build.py`) a cada mudança.
 - `603-cerebro-fundos-credito-carteira.js` (10 KB)
 - `604-consultor-da-carteira.js` (17 KB)
 - `605-mercado-dados-das-abas-resumo.js` — Mercado: dados das abas Resumo, Juros, Crédito, Inflação e Índices (29 KB)
-- `606-buscador-de-credito-privado.js` (9 KB)
+- `606-buscador-de-credito-privado.js` (10 KB)
 - `607-ideias-da-semana.js` (5 KB)
 - `608-ofertas-publicas.js` (4 KB)
 - `609-agenda-do-mercado.js` (11 KB)
