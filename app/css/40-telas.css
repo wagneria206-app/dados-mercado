@@ -374,3 +374,13 @@ tr.opphl td{background:color-mix(in srgb,var(--accent) 10%,transparent);transiti
 .rdt{font-weight:600;line-height:1.35}
 .rdb small{color:var(--muted);font-size:.84rem}
 .ctab tr.opoLn td{border-bottom:0}.ctab tr.opoPq td{padding-top:0}
+
+/* Ficha do banco: medidores lado a lado e cartões em linhas cheias (sem buraco nem valor quebrado) */
+.emfgz{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:start;margin-top:8px}
+.fnkpis.emfkp{display:flex;flex-wrap:wrap}
+.fnkpis.emfkp .fnkp{flex:1 1 130px}
+.fnkpis.emfkp5 .fnkp{flex-basis:170px}
+.fnkpis.emfkp .fnkp:last-child{grid-column:auto}
+.fnkpis.emfkp .fnkp b{white-space:nowrap}
+.fnkpis.emfkp .fnkp b.neg{color:var(--loss)}
+@media (max-width:640px){.fnkpis.emfkp .fnkp,.fnkpis.emfkp5 .fnkp{flex-basis:110px}}

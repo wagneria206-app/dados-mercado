@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-o9fZDCFwz1WeF7RQyXfbLVNuakgXNIhieurzFJvN49Y='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-TeYZDwszK6g2WT1D2FYIH1mgb0Vk1j/aahgCrgP5IaE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -896,6 +896,16 @@ tr.opphl td{background:color-mix(in srgb,var(--accent) 10%,transparent);transiti
 .rdt{font-weight:600;line-height:1.35}
 .rdb small{color:var(--muted);font-size:.84rem}
 .ctab tr.opoLn td{border-bottom:0}.ctab tr.opoPq td{padding-top:0}
+
+/* Ficha do banco: medidores lado a lado e cartões em linhas cheias (sem buraco nem valor quebrado) */
+.emfgz{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:start;margin-top:8px}
+.fnkpis.emfkp{display:flex;flex-wrap:wrap}
+.fnkpis.emfkp .fnkp{flex:1 1 130px}
+.fnkpis.emfkp5 .fnkp{flex-basis:170px}
+.fnkpis.emfkp .fnkp:last-child{grid-column:auto}
+.fnkpis.emfkp .fnkp b{white-space:nowrap}
+.fnkpis.emfkp .fnkp b.neg{color:var(--loss)}
+@media (max-width:640px){.fnkpis.emfkp .fnkp,.fnkpis.emfkp5 .fnkp{flex-basis:110px}}
 /* Favoritos, alertas e documentos */
 /* favoritos,alertas e documentos */
 .fvhd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
@@ -8571,7 +8581,7 @@ function emfGauge(v,vmax,zones){ // velocímetro semicircular; zones=[[limite,co
   const cx=90,cy=92,r=72,ang=p=>Math.PI*(1-Math.max(0,Math.min(1,p))),pt=p=>{const a=ang(p);return [cx+r*Math.cos(a),cy-r*Math.sin(a)]};
   let prev=0,arcs='';zones.forEach(z=>{const [x0,y0]=pt(prev/vmax),[x1,y1]=pt(Math.min(z[0],vmax)/vmax);arcs+='<path d="M'+x0.toFixed(1)+' '+y0.toFixed(1)+' A'+r+' '+r+' 0 0 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+'" fill="none" stroke="'+z[1]+'" stroke-width="12"/>';prev=z[0]});
   let ndl='';if(v!=null&&isFinite(v)){const [nx,ny]=pt(Math.max(0,Math.min(1,v/vmax)));ndl='<line x1="'+cx+'" y1="'+cy+'" x2="'+nx.toFixed(1)+'" y2="'+ny.toFixed(1)+'" stroke="var(--ink)" stroke-width="2.5"/><circle cx="'+cx+'" cy="'+cy+'" r="4" fill="var(--ink)"/>'}
-  return '<svg viewBox="0 0 180 104" width="150" style="max-width:100%">'+arcs+ndl+'<text x="'+cx+'" y="'+(cy-16)+'" text-anchor="middle" style="font-weight:700;font-size:15px" fill="var(--ink)">'+(v==null||!isFinite(v)?'—':fx(v,1)+'%')+'</text></svg>'}
+  return '<svg viewBox="0 0 180 124" width="160" style="max-width:100%;display:block;margin:0 auto">'+arcs+ndl+'<text x="'+cx+'" y="'+(cy+26)+'" text-anchor="middle" style="font-weight:700;font-size:18px" fill="var(--ink)">'+(v==null||!isFinite(v)?'—':fx(v,1)+'%')+'</text></svg>'}
 function emfBancoRank(cod){ // posição por ativo e participação no sistema (entre os bancos da base)
   if(typeof BK==="undefined"||!BK.d)return null;const L=[];let tot=0;
   Object.entries(BK.d.b).forEach(([c,b])=>{const ds=Object.keys(b.h).sort(),u=ds.length?b.h[ds[ds.length-1]]:null,a=u&&u.ativo||0;if(a>0){L.push([c,a]);tot+=a}});
@@ -8586,20 +8596,25 @@ function emfBancoHtml(cod){
   let h='<h3 style="margin:2px 0">'+esc(nomeCx(nome))+'</h3><p class="sub" style="margin:0 0 8px">Banco · IF.data do Banco Central · data-base '+dd(c.d)+' · Situação: '+sel+(rk?' · '+rk.pos+'º de '+rk.n+' por ativo'+(rk.share!=null?' ('+fx(rk.share,2)+'% do sistema)':''):'')+'</p>';
   const GZ_HI=[[10.5,"#e23b2e"],[13,"#f5c518"],[25,"#2ca24f"]];   // Basileia: menor é pior (vermelho à esquerda)
   const GZ_IMO=[[30,"#2ca24f"],[50,"#f5c518"],[60,"#e23b2e"]];     // Imobilização: menor é melhor (verde à esquerda)
-  h+='<section class="panel"><div class="label">Último balanço</div><div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">'
+  h+='<section class="panel"><div class="label">Último balanço</div><div class="emfgz">'
     +'<div style="text-align:center"><div style="font-size:.78rem;color:var(--muted)">Índice de Basileia</div>'+emfGauge(u.basileia,25,GZ_HI)+'<div style="font-size:.74rem;color:var(--muted)">mínimo 10,5%</div></div>'
     +'<div style="text-align:center"><div style="font-size:.78rem;color:var(--muted)">Índice de Imobilização</div>'+emfGauge(u.imobilizacao,60,GZ_IMO)+'<div style="font-size:.74rem;color:var(--muted)">limite 50%</div></div>'
-    +'<div class="fnkpis" style="flex:1;min-width:260px">'+tecKp("Ativo total",M(u.ativo),'')+tecKp("Carteira de crédito",M(u.credito),'')+tecKp("Captações",M(u.captacoes),'')+tecKp("Patrimônio líquido",M(u.pl),'')+tecKp("Lucro líquido (período)",M(u.lucro),'')+'</div></div></section>';
-  h+='<section class="panel"><div class="label">Índices (Banco Central)</div><div class="fnkpis">'
-    +tecKp("Basileia",emfFmt(u.basileia,1,'%'),'mínimo 10,5%')+tecKp("Capital principal",emfFmt(u.capital_principal,1,'%'),'núcleo do capital')+tecKp("Capital Nível I",emfFmt(u.nivel1,1,'%'),'')+tecKp("Alavancagem",emfFmt(u.alavancagem,1,'%'),'')+tecKp("Imobilização",emfFmt(u.imobilizacao,1,'%'),'quanto menor, melhor')+tecKp("Rentabilidade (ROE)",emfFmt(u.roe,1,'%'),'lucro sobre o patrimônio')+tecKp("Crédito E a H",emfFmt(u.risco_eh,1,'%'),'carteira em risco alto')+'</div>';
+    +'</div><div class="fnkpis emfkp emfkp5">'+tecKp("Ativo total",M(u.ativo),'')+tecKp("Carteira de crédito",M(u.credito),'')+tecKp("Captações",M(u.captacoes),'')+tecKp("Patrimônio líquido",M(u.pl),'')+tecKp("Lucro líquido (período)",M(u.lucro),'')+'</div></section>';
+  const alv=u.alavancagem>0?u.alavancagem:null; // 0 no IF.data = não informado (nenhum banco opera com alavancagem zero)
+  h+='<section class="panel"><div class="label">Índices (Banco Central)</div><div class="fnkpis emfkp">'
+    +tecKp("Basileia",emfFmt(u.basileia,1,'%'),'mínimo 10,5%',u.basileia!=null&&u.basileia<10.5?'neg':'')+tecKp("Capital principal",emfFmt(u.capital_principal,1,'%'),'núcleo do capital')+tecKp("Capital Nível I",emfFmt(u.nivel1,1,'%'),'')+tecKp("Alavancagem",emfFmt(alv,1,'%'),alv==null?'não informada':'mínimo 3%')+tecKp("Imobilização",emfFmt(u.imobilizacao,1,'%'),'quanto menor, melhor')+tecKp("Rentabilidade (ROE)",emfFmt(u.roe,1,'%'),'lucro anualizado sobre o patrimônio',u.roe<0?'neg':'')+tecKp("Crédito E a H",emfFmt(u.risco_eh,1,'%'),'carteira em risco alto')+'</div>';
   if(c.al&&c.al.length)h+='<p style="margin:6px 0"><b class="neg">Alertas:</b> '+esc(c.al.join(", "))+'.</p>';
   h+='</section>';
   const dt=d=>Date.parse(d.slice(0,4)+"-"+d.slice(4,6)+"-01T00:00:00Z");
   const ser=k=>c.ds.map(d=>{const r=b.h[d];return r&&r[k]!=null&&isFinite(r[k])?[dt(d),r[k]]:null}).filter(Boolean);
-  const S=[["Basileia","basileia","var(--accent)"],["Capital principal","capital_principal","var(--s2)"],["Capital Nível I","nivel1","var(--s3)"],["Alavancagem","alavancagem","var(--muted)"],["Imobilização","imobilizacao","var(--warn)"]].map(a=>({lab:a[0],col:a[2],w:1.8,pts:ser(a[1])})).filter(s=>s.pts.length>=2);
-  if(S.length&&typeof fxMulti==="function")h+='<section class="panel"><div class="label">Índices de capital no tempo (%)</div>'+fxMulti(S,{months:true,unit:"%"}).replace(/R\$ /g,"")+'</section>';
-  if(c.ds&&c.ds.length)h+='<section class="panel"><div class="label">Evolução trimestral</div><div class="tablewrap" style="max-height:none"><table class="ctab"><thead><tr><th style="text-align:left">Data-base</th><th>Basileia</th><th>Cap. princ.</th><th>Nível I</th><th>ROE</th><th>Crédito E a H</th><th>Carteira</th><th>Lucro</th></tr></thead><tbody>'
-    +c.ds.slice().reverse().map(d=>{const r=b.h[d];return '<tr><td style="text-align:left">'+dd(d)+'</td><td>'+emfFmt(r.basileia,1,'%')+'</td><td>'+emfFmt(r.capital_principal,1,'%')+'</td><td>'+emfFmt(r.nivel1,1,'%')+'</td><td>'+emfFmt(r.roe,1,'%')+'</td><td>'+emfFmt(r.risco_eh,1,'%')+'</td><td>'+M(r.credito)+'</td><td>'+M(r.lucro)+'</td></tr>'}).join("")+'</tbody></table></div></section>';
+  const S=[["Basileia","basileia","var(--accent)",""],["Capital principal","capital_principal","var(--s2)",""],["Capital Nível I","nivel1","var(--s3)","6 5"],["Alavancagem","alavancagem","var(--muted)",""],["Imobilização","imobilizacao","var(--s4)",""]].map(a=>({lab:a[0],col:a[2],dash:a[3]||null,w:2.2,pts:ser(a[1]).filter(p=>a[1]!=="alavancagem"||p[1]>0)})).filter(s=>s.pts.length>=2);
+  if(S.length&&typeof fxMulti==="function")h+='<section class="panel"><div class="label">Índices de capital no tempo (%)</div>'+fxMulti(S,{months:true,unit:"%",dots:true,lo0:true,w:620}).replace(/R\$ /g,"")+'<p class="sub" style="font-size:.8rem;margin:4px 0 0">Quando o capital principal é igual ao Nível I, as duas linhas se sobrepõem (Nível I tracejada).</p></section>';
+  if(c.ds&&c.ds.length){
+    const neg=v=>v!=null&&v<0?' class="neg"':'';
+    const COL=[["Basileia","basileia",r=>'<td'+(r.basileia!=null&&r.basileia<10.5?' class="neg"':'')+'>'+emfFmt(r.basileia,1,'%')+'</td>'],["Cap. princ.","capital_principal",r=>'<td>'+emfFmt(r.capital_principal,1,'%')+'</td>'],["Nível I","nivel1",r=>'<td>'+emfFmt(r.nivel1,1,'%')+'</td>'],["ROE","roe",r=>'<td'+neg(r.roe)+'>'+emfFmt(r.roe,1,'%')+'</td>'],["Crédito E a H","risco_eh",r=>'<td>'+emfFmt(r.risco_eh,1,'%')+'</td>'],["Carteira","credito",r=>'<td>'+M(r.credito)+'</td>'],["Lucro","lucro",r=>'<td'+neg(r.lucro)+'>'+M(r.lucro)+'</td>']]
+      .filter(a=>c.ds.some(d=>{const r=b.h[d];return r&&r[a[1]]!=null&&isFinite(r[a[1]])}));
+    h+='<section class="panel"><div class="label">Evolução trimestral</div><div class="tablewrap" style="max-height:none"><table class="ctab"><thead><tr><th style="text-align:left">Data-base</th>'+COL.map(a=>'<th>'+a[0]+'</th>').join("")+'</tr></thead><tbody>'
+      +c.ds.slice().reverse().map(d=>{const r=b.h[d]||{};return '<tr><td style="text-align:left">'+dd(d)+'</td>'+COL.map(a=>a[2](r)).join("")+'</tr>'}).join("")+'</tbody></table></div></section>'}
   h+='<section class="panel"><div class="label">Cobertura do FGC</div><p class="sub" style="margin:4px 0">Para CDB, LCI, LCA, LC e RDB deste banco, o FGC garante até R$ 250 mil por CPF por instituição (teto de R$ 1 milhão a cada 4 anos somando todas). Acima disso, ou em produtos sem FGC (como letras financeiras), o risco é o do próprio banco — use os indicadores acima.</p></section>';
   return h}
 function emfRender(){
@@ -10075,9 +10090,9 @@ function fxBEER(spot){
   return {beta,r2,sd,fair,dev:(spot/fair-1)*100,n:use.length,from:use[0],to:use[use.length-1],embiOk,fitted:use.map((m,i)=>[fxYmT(m),Math.exp(fit[i])]),U,coOk};
 }
 function fxMulti(S,opt){
-  opt=opt||{};const NW=window.innerWidth<640,W=NW?420:chartW(),H=NW?300:chartH(240,W),PL=NW?44:52,PR=10,PT=14,PB=28;
+  opt=opt||{};const NW=window.innerWidth<640,W=NW?420:(opt.w||chartW()),H=NW?300:chartH(240,W),PL=NW?44:52,PR=10,PT=14,PB=28;
   let lo=Infinity,hi=-Infinity,t0=Infinity,t1=-Infinity;S.forEach(s=>s.pts.forEach(([t,v])=>{if(!isFinite(v))return;lo=Math.min(lo,v);hi=Math.max(hi,v);t0=Math.min(t0,t);t1=Math.max(t1,t)}));if(!isFinite(lo))return "";
-  const pad=(hi-lo)*0.06||0.05;lo-=pad;hi+=pad;const st=niceStep((hi-lo)/5);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+  const mn=lo,pad=(hi-lo)*0.06||0.05;lo-=pad;hi+=pad;const st=niceStep((hi-lo)/5);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;if(opt.lo0&&mn>=0&&lo<0)lo=0; // lo0: série sem negativos não desce o eixo abaixo de zero
   const X=t=>PL+(t-t0)/Math.max(1,t1-t0)*(W-PL-PR),Y=v=>PT+(hi-v)/(hi-lo)*(H-PT-PB);
   let g='';for(let v=lo;v<=hi+st/2;v+=st){const y=Y(v);g+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-dasharray="2 4"/><text x="'+(PL-6)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end">'+fx(v,st>=1?0:Math.abs(st*10-Math.round(st*10))<1e-9?1:2)+'</text>'}
   const ny=(t1-t0)/DAY/365.25,ticks=[];if(opt.months){const d=new Date(t0);let k=d.getUTCFullYear()*12+d.getUTCMonth();const sm=Math.max(1,Math.ceil((ny*12)/(NW?5:10)));for(;;k+=sm){const t=Date.UTC(Math.floor(k/12),k%12,1);if(t>t1)break;if(t>=t0)ticks.push([t,mname(k)])}}
@@ -10299,7 +10314,7 @@ function bkSaudeCalc(b){
   if(u.capital_principal!=null&&u.capital_principal<8){s+=1;al.push("pouco capital principal")}
   if(u.risco_eh!=null){if(u.risco_eh>12){s+=3;al.push("muito crédito em risco (E a H)")}else if(u.risco_eh>7){s+=1;al.push("crédito em risco acima do normal")}}
   if(u.roe!=null&&u.roe<0){s+=a&&a.roe!=null&&a.roe<0?3:2;al.push(a&&a.roe!=null&&a.roe<0?"prejuízo em dois trimestres seguidos":"prejuízo no trimestre")}
-  if(u.alavancagem!=null&&u.alavancagem<4){s+=1;al.push("alavancagem alta")}
+  if(u.alavancagem!=null&&u.alavancagem>0&&u.alavancagem<4){s+=1;al.push("alavancagem alta")}
   if(a&&u.basileia!=null&&a.basileia!=null&&a.basileia-u.basileia>2){s+=1;al.push("Basileia caindo")}
   return {d:ds[ds.length-1],u,a,ds,s,al,nivel:s<=1?1:s<=3?2:3};
 }
