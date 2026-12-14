@@ -1,15 +1,20 @@
 name: Limpar branches mergeadas
 
-# Apaga, sob demanda, as branches indicadas.
-# Rode em: aba Actions -> "Limpar branches mergeadas" -> Run workflow ->
-# cole os nomes separados por espaco (ou deixe vazio para usar a lista padrao abaixo).
-# SEMPRE protege main e estado, mesmo que venham na lista.
+# Apaga, sob demanda, SOMENTE as branches que voce colar no campo "branches" do Run workflow.
+# Rode em: aba Actions -> "Limpar branches mergeadas" -> Run workflow -> cole os nomes (separados por espaco).
+#
+# PROTEGIDAS (nunca sao apagadas, mesmo se vierem na lista):
+#   main   -> principal
+#   estado -> estado dos robos
+#   site macro eua ativos fundos saude -> BRANCHES DE DADOS: os robos publicam os .json nelas e o app as le
+#   via raw.githubusercontent (ver tests/contratos.py). Apagar qualquer uma delas quebra os dados do app.
+# O campo vem vazio de proposito (sem lista padrao) para nao apagar nada por engano.
 
 on:
   workflow_dispatch:
     inputs:
       branches:
-        description: "Branches a apagar (separadas por espaco). Vazio = lista padrao."
+        description: "Branches a apagar (separadas por espaco). As protegidas sao ignoradas."
         required: false
         default: ""
 
@@ -27,14 +32,17 @@ jobs:
           ENTRADA: ${{ github.event.inputs.branches }}
         run: |
           set -u
-          PADRAO="ativos bls-fred bls-limpo dados-locais eua fundos macro macro-teste robos-opcoes-aluguel-resilientes saude site sonda-out sonda6 dependabot/github_actions/actions/checkout-7.0.1"
-          BRANCHES="${ENTRADA:-$PADRAO}"
-          [ -z "$BRANCHES" ] && BRANCHES="$PADRAO"
-          ok=0; skip=0
+          PROTEGIDAS="main estado site macro eua ativos fundos saude"
+          BRANCHES="${ENTRADA:-}"
+          if [ -z "$BRANCHES" ]; then
+            echo "nenhuma branch informada; nada a fazer."
+            exit 0
+          fi
+          ok=0; skip=0; prot=0
           for b in $BRANCHES; do
-            if [ "$b" = "main" ] || [ "$b" = "estado" ]; then
-              echo "protegida, pulando: $b"; continue
-            fi
+            case " $PROTEGIDAS " in
+              *" $b "*) echo "PROTEGIDA, pulando: $b"; prot=$((prot+1)); continue ;;
+            esac
             if gh api -X DELETE "repos/$REPO/git/refs/heads/$b" >/dev/null 2>&1; then
               echo "apagada: $b"; ok=$((ok+1))
             else
@@ -42,4 +50,4 @@ jobs:
             fi
           done
           echo "----"
-          echo "apagadas: $ok | ja inexistentes: $skip"
+          echo "apagadas: $ok | ja inexistentes: $skip | protegidas: $prot"
