@@ -218,6 +218,12 @@ def gravar_json(nome, obj):
 
 
 FALHAS_TOLERADAS = 3   # falhas seguidas de uma fonte antes de o robô acusar falha (a fonte continua marcada com problema)
+# Fontes secundárias: continuam vermelhas na Saúde das fontes (você vê que caíram), mas NÃO fazem o robô
+# acusar falha (não disparam o alarme de serviço). Só entram aqui fontes que NÃO alimentam preço/taxa/curva
+# e cuja origem é reconhecidamente instável. Decisões são tomadas sobre os números, então o padrão é sempre
+# alarmar: só rebaixe uma fonte aqui quando a defasagem dela não afeta nenhuma conta de decisão.
+#   snd_negocios: liquidez/negócios do secundário (SND/debentures.com.br, que cai com frequência).
+FONTES_NAO_CRITICAS = {"snd_negocios"}
 _ANTERIOR = None
 
 
@@ -266,8 +272,12 @@ def fonte(nome):
 
 
 def falhas_graves():
-    """Fontes que falharam várias execuções seguidas: só elas fazem o robô acusar falha."""
-    return [k for k, v in STATUS.items() if not v.get("ok", True) and int(v.get("seguidas") or 1) >= FALHAS_TOLERADAS]
+    """Fontes que falharam várias execuções seguidas: só elas fazem o robô acusar falha.
+    Fontes secundárias (FONTES_NAO_CRITICAS) ficam de fora: seguem marcadas na Saúde das fontes,
+    mas não derrubam o robô."""
+    return [k for k, v in STATUS.items()
+            if k not in FONTES_NAO_CRITICAS
+            and not v.get("ok", True) and int(v.get("seguidas") or 1) >= FALHAS_TOLERADAS]
 
 
 # ---------------------------------------------------------------- Tesouro Direto
