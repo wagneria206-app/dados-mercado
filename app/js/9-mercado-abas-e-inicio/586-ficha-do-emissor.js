@@ -80,8 +80,11 @@ function emfBancoHtml(cod){
   const u=c.u,sel='<b style="color:'+BK_COR[c.nivel]+'">'+BK_NV[c.nivel]+'</b>',nome=(b.n||[])[0]||cod,dd=d=>d?d.slice(4)+"/"+d.slice(0,4):"—",rk=emfBancoRank(cod);
   const M=typeof bkMoney==="function"?bkMoney:emfMoney;
   let h='<h3 style="margin:2px 0">'+esc(nomeCx(nome))+'</h3><p class="sub" style="margin:0 0 8px">Banco · IF.data do Banco Central · data-base '+dd(c.d)+' · Situação: '+sel+(rk?' · '+rk.pos+'º de '+rk.n+' por ativo'+(rk.share!=null?' ('+fx(rk.share,2)+'% do sistema)':''):'')+'</p>';
-  h+='<section class="panel"><div class="label">Último balanço</div><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">'
-    +'<div style="text-align:center"><div style="font-size:.78rem;color:var(--muted)">Índice de Basileia</div>'+emfGauge(u.basileia,25,[[10.5,"var(--loss)"],[13,"var(--warn)"],[25,"var(--gain)"]])+'<div style="font-size:.74rem;color:var(--muted)">mínimo 10,5%</div></div>'
+  const GZ_HI=[[10.5,"#e23b2e"],[13,"#f5c518"],[25,"#2ca24f"]];   // Basileia: menor é pior (vermelho à esquerda)
+  const GZ_IMO=[[30,"#2ca24f"],[50,"#f5c518"],[60,"#e23b2e"]];     // Imobilização: menor é melhor (verde à esquerda)
+  h+='<section class="panel"><div class="label">Último balanço</div><div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">'
+    +'<div style="text-align:center"><div style="font-size:.78rem;color:var(--muted)">Índice de Basileia</div>'+emfGauge(u.basileia,25,GZ_HI)+'<div style="font-size:.74rem;color:var(--muted)">mínimo 10,5%</div></div>'
+    +'<div style="text-align:center"><div style="font-size:.78rem;color:var(--muted)">Índice de Imobilização</div>'+emfGauge(u.imobilizacao,60,GZ_IMO)+'<div style="font-size:.74rem;color:var(--muted)">limite 50%</div></div>'
     +'<div class="fnkpis" style="flex:1;min-width:260px">'+tecKp("Ativo total",M(u.ativo),'')+tecKp("Carteira de crédito",M(u.credito),'')+tecKp("Captações",M(u.captacoes),'')+tecKp("Patrimônio líquido",M(u.pl),'')+tecKp("Lucro líquido (período)",M(u.lucro),'')+'</div></div></section>';
   h+='<section class="panel"><div class="label">Índices (Banco Central)</div><div class="fnkpis">'
     +tecKp("Basileia",emfFmt(u.basileia,1,'%'),'mínimo 10,5%')+tecKp("Capital principal",emfFmt(u.capital_principal,1,'%'),'núcleo do capital')+tecKp("Capital Nível I",emfFmt(u.nivel1,1,'%'),'')+tecKp("Alavancagem",emfFmt(u.alavancagem,1,'%'),'')+tecKp("Imobilização",emfFmt(u.imobilizacao,1,'%'),'quanto menor, melhor')+tecKp("Rentabilidade (ROE)",emfFmt(u.roe,1,'%'),'lucro sobre o patrimônio')+tecKp("Crédito E a H",emfFmt(u.risco_eh,1,'%'),'carteira em risco alto')+'</div>';
