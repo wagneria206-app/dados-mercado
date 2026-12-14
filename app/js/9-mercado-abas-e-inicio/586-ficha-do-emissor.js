@@ -63,18 +63,37 @@ function emfEmpHtml(cnpj){
   if(typeof empBlocos==="function"){try{const eb=empBlocos(cnpj);if(eb)h+=eb}catch(x){}}
   h+=emfOfertas(e.n);
   return h}
+function emfGauge(v,vmax,zones){ // velocímetro semicircular; zones=[[limite,cor],...] crescentes; agulha em v
+  const cx=90,cy=92,r=72,ang=p=>Math.PI*(1-Math.max(0,Math.min(1,p))),pt=p=>{const a=ang(p);return [cx+r*Math.cos(a),cy-r*Math.sin(a)]};
+  let prev=0,arcs='';zones.forEach(z=>{const [x0,y0]=pt(prev/vmax),[x1,y1]=pt(Math.min(z[0],vmax)/vmax);arcs+='<path d="M'+x0.toFixed(1)+' '+y0.toFixed(1)+' A'+r+' '+r+' 0 0 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+'" fill="none" stroke="'+z[1]+'" stroke-width="12"/>';prev=z[0]});
+  let ndl='';if(v!=null&&isFinite(v)){const [nx,ny]=pt(Math.max(0,Math.min(1,v/vmax)));ndl='<line x1="'+cx+'" y1="'+cy+'" x2="'+nx.toFixed(1)+'" y2="'+ny.toFixed(1)+'" stroke="var(--ink)" stroke-width="2.5"/><circle cx="'+cx+'" cy="'+cy+'" r="4" fill="var(--ink)"/>'}
+  return '<svg viewBox="0 0 180 104" width="150" style="max-width:100%">'+arcs+ndl+'<text x="'+cx+'" y="'+(cy-16)+'" text-anchor="middle" style="font-weight:700;font-size:15px" fill="var(--ink)">'+(v==null||!isFinite(v)?'—':fx(v,1)+'%')+'</text></svg>'}
+function emfBancoRank(cod){ // posição por ativo e participação no sistema (entre os bancos da base)
+  if(typeof BK==="undefined"||!BK.d)return null;const L=[];let tot=0;
+  Object.entries(BK.d.b).forEach(([c,b])=>{const ds=Object.keys(b.h).sort(),u=ds.length?b.h[ds[ds.length-1]]:null,a=u&&u.ativo||0;if(a>0){L.push([c,a]);tot+=a}});
+  L.sort((x,y)=>y[1]-x[1]);const pos=L.findIndex(x=>x[0]===cod);if(pos<0)return null;const mine=L[pos][1];
+  return {pos:pos+1,n:L.length,share:tot>0?mine/tot*100:null}}
 function emfBancoHtml(cod){
   if(typeof BK==="undefined"||!BK.d)return '<p class="sub">Carregando os dados dos bancos (IF.data)…</p>';
   const b=BK.d.b[cod];if(!b)return '<p class="sub">Banco não encontrado no IF.data.</p>';
   const c=typeof bkSaudeCalc==="function"?bkSaudeCalc(b):null;if(!c)return '<p class="sub">Sem dados suficientes do banco.</p>';
-  const u=c.u,sel='<b style="color:'+BK_COR[c.nivel]+'">'+BK_NV[c.nivel]+'</b>',nome=(b.n||[])[0]||cod,dd=d=>d?d.slice(4)+"/"+d.slice(0,4):"—";
-  let h='<h3 style="margin:2px 0">'+esc(nomeCx(nome))+'</h3><p class="sub" style="margin:0 0 8px">Banco · IF.data do Banco Central · Situação: '+sel+'</p>';
-  h+='<section class="panel"><div class="label">Saúde do banco (Banco Central)</div>'
-    +'<div class="fnkpis">'+tecKp("Basileia",emfFmt(u.basileia,1,'%'),'mínimo exigido 10,5%')+tecKp("Capital principal",emfFmt(u.capital_principal,1,'%'),'núcleo do capital')+tecKp("Rentabilidade (ROE)",emfFmt(u.roe,1,'%'),'lucro sobre o patrimônio')+tecKp("Crédito E a H",emfFmt(u.risco_eh,1,'%'),'parte da carteira em risco alto')+'</div>';
+  const u=c.u,sel='<b style="color:'+BK_COR[c.nivel]+'">'+BK_NV[c.nivel]+'</b>',nome=(b.n||[])[0]||cod,dd=d=>d?d.slice(4)+"/"+d.slice(0,4):"—",rk=emfBancoRank(cod);
+  const M=typeof bkMoney==="function"?bkMoney:emfMoney;
+  let h='<h3 style="margin:2px 0">'+esc(nomeCx(nome))+'</h3><p class="sub" style="margin:0 0 8px">Banco · IF.data do Banco Central · data-base '+dd(c.d)+' · Situação: '+sel+(rk?' · '+rk.pos+'º de '+rk.n+' por ativo'+(rk.share!=null?' ('+fx(rk.share,2)+'% do sistema)':''):'')+'</p>';
+  h+='<section class="panel"><div class="label">Último balanço</div><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">'
+    +'<div style="text-align:center"><div style="font-size:.78rem;color:var(--muted)">Índice de Basileia</div>'+emfGauge(u.basileia,25,[[10.5,"var(--loss)"],[13,"var(--warn)"],[25,"var(--gain)"]])+'<div style="font-size:.74rem;color:var(--muted)">mínimo 10,5%</div></div>'
+    +'<div class="fnkpis" style="flex:1;min-width:260px">'+tecKp("Ativo total",M(u.ativo),'')+tecKp("Carteira de crédito",M(u.credito),'')+tecKp("Captações",M(u.captacoes),'')+tecKp("Patrimônio líquido",M(u.pl),'')+tecKp("Lucro líquido (período)",M(u.lucro),'')+'</div></div></section>';
+  h+='<section class="panel"><div class="label">Índices (Banco Central)</div><div class="fnkpis">'
+    +tecKp("Basileia",emfFmt(u.basileia,1,'%'),'mínimo 10,5%')+tecKp("Capital principal",emfFmt(u.capital_principal,1,'%'),'núcleo do capital')+tecKp("Capital Nível I",emfFmt(u.nivel1,1,'%'),'')+tecKp("Alavancagem",emfFmt(u.alavancagem,1,'%'),'')+tecKp("Imobilização",emfFmt(u.imobilizacao,1,'%'),'quanto menor, melhor')+tecKp("Rentabilidade (ROE)",emfFmt(u.roe,1,'%'),'lucro sobre o patrimônio')+tecKp("Crédito E a H",emfFmt(u.risco_eh,1,'%'),'carteira em risco alto')+'</div>';
   if(c.al&&c.al.length)h+='<p style="margin:6px 0"><b class="neg">Alertas:</b> '+esc(c.al.join(", "))+'.</p>';
-  if(c.ds&&c.ds.length)h+='<div class="tablewrap" style="max-height:none"><table class="ctab"><thead><tr><th style="text-align:left">Data-base</th><th>Basileia</th><th>Capital princ.</th><th>ROE</th><th>Crédito E a H</th><th>Carteira</th><th>Patrimônio</th></tr></thead><tbody>'
-    +c.ds.slice().reverse().map(d=>{const r=b.h[d];return '<tr><td style="text-align:left">'+dd(d)+'</td><td>'+emfFmt(r.basileia,1,'%')+'</td><td>'+emfFmt(r.capital_principal,1,'%')+'</td><td>'+emfFmt(r.roe,1,'%')+'</td><td>'+emfFmt(r.risco_eh,1,'%')+'</td><td>'+emfMoney(r.credito)+'</td><td>'+emfMoney(r.pl)+'</td></tr>'}).join("")+'</tbody></table></div>';
-  h+='</section><section class="panel"><div class="label">Cobertura do FGC</div><p class="sub" style="margin:4px 0">Para CDB, LCI, LCA, LC e RDB deste banco, o FGC garante até R$ 250 mil por CPF por instituição (teto de R$ 1 milhão a cada 4 anos somando todas). Acima disso, ou em produtos sem FGC (como letras financeiras), o risco é o do próprio banco — use os indicadores acima.</p></section>';
+  h+='</section>';
+  const dt=d=>Date.parse(d.slice(0,4)+"-"+d.slice(4,6)+"-01T00:00:00Z");
+  const ser=k=>c.ds.map(d=>{const r=b.h[d];return r&&r[k]!=null&&isFinite(r[k])?[dt(d),r[k]]:null}).filter(Boolean);
+  const S=[["Basileia","basileia","var(--accent)"],["Capital principal","capital_principal","var(--s2)"],["Capital Nível I","nivel1","var(--s3)"],["Alavancagem","alavancagem","var(--muted)"],["Imobilização","imobilizacao","var(--warn)"]].map(a=>({lab:a[0],col:a[2],w:1.8,pts:ser(a[1])})).filter(s=>s.pts.length>=2);
+  if(S.length&&typeof fxMulti==="function")h+='<section class="panel"><div class="label">Índices de capital no tempo (%)</div>'+fxMulti(S,{months:true,unit:"%"}).replace(/R\$ /g,"")+'</section>';
+  if(c.ds&&c.ds.length)h+='<section class="panel"><div class="label">Evolução trimestral</div><div class="tablewrap" style="max-height:none"><table class="ctab"><thead><tr><th style="text-align:left">Data-base</th><th>Basileia</th><th>Cap. princ.</th><th>Nível I</th><th>ROE</th><th>Crédito E a H</th><th>Carteira</th><th>Lucro</th></tr></thead><tbody>'
+    +c.ds.slice().reverse().map(d=>{const r=b.h[d];return '<tr><td style="text-align:left">'+dd(d)+'</td><td>'+emfFmt(r.basileia,1,'%')+'</td><td>'+emfFmt(r.capital_principal,1,'%')+'</td><td>'+emfFmt(r.nivel1,1,'%')+'</td><td>'+emfFmt(r.roe,1,'%')+'</td><td>'+emfFmt(r.risco_eh,1,'%')+'</td><td>'+M(r.credito)+'</td><td>'+M(r.lucro)+'</td></tr>'}).join("")+'</tbody></table></div></section>';
+  h+='<section class="panel"><div class="label">Cobertura do FGC</div><p class="sub" style="margin:4px 0">Para CDB, LCI, LCA, LC e RDB deste banco, o FGC garante até R$ 250 mil por CPF por instituição (teto de R$ 1 milhão a cada 4 anos somando todas). Acima disso, ou em produtos sem FGC (como letras financeiras), o risco é o do próprio banco — use os indicadores acima.</p></section>';
   return h}
 function emfRender(){
   const old=$("emfPop");if(old)old.remove();if(!EMF.id)return;
