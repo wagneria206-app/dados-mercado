@@ -18,7 +18,9 @@ function empTriLeit(L){const u=L[L.length-1],p=L[L.length-2];if(!u)return null;
   if(u.vl!=null){const ac=p&&p.vl!=null?u.vl-p.vl:null;if(u.vl>=20)return [1,'lucro do '+empTriNome(u.k)+' cresceu '+fx(u.vl,0)+'% sobre um ano antes'+(ac!=null&&ac>10?', acelerando':'')];if(u.vl<=-20)return [-1,'lucro do '+empTriNome(u.k)+' caiu '+fx(-u.vl,0)+'% sobre um ano antes'+(ac!=null&&ac<-10?', piorando':'')]}
   if(u.vr!=null&&u.vr<=-10)return [-1,'receita do '+empTriNome(u.k)+' caiu '+fx(-u.vr,0)+'% sobre um ano antes'];return null}
 function empHtml(A){
-  if(!(A.tipo==="Ação"||A.tipo==="Unit"))return "";empBoot();if(!EMP.f||EMP.vazio)return "";const cn=(A.cnpj||empCnpj(A.t)||"").replace(/\D/g,"");if(!cn)return "";let h="";
+  if(!(A.tipo==="Ação"||A.tipo==="Unit"))return "";empBoot();if(!EMP.f||EMP.vazio)return "";const cn=(A.cnpj||empCnpj(A.t)||"").replace(/\D/g,"");if(!cn)return "";return empBlocos(cn)}
+function empBlocos(cn){ // trimestres + fatos relevantes de um CNPJ (reusado pela ficha do emissor)
+  cn=String(cn||"").replace(/\D/g,"");let h="";if(!cn||!EMP.f)return h;
   const T=empTri(cn);if(T){const L=T.slice(-6).reverse(),le=empTriLeit(T),v=x=>x==null?'—':'<span class="'+(x>=0?'pos':'neg')+'">'+(x>=0?'+':'−')+fx(Math.abs(x),0)+'%</span>';
     h+='<section class="panel"><div class="label">Resultados trimestrais</div>'+(le?'<p style="margin:6px 0"><b class="'+(le[0]>0?'pos':'neg')+'">'+le[1].charAt(0).toUpperCase()+le[1].slice(1)+'.</b></p>':'')
       +'<div class="tablewrap" style="max-height:none"><table class="ctab" data-ordok="1"><thead><tr><th style="text-align:left">Trimestre</th><th>Receita</th><th>um ano antes</th><th>EBIT</th><th>um ano antes</th><th>Lucro</th><th>um ano antes</th></tr></thead><tbody>'
