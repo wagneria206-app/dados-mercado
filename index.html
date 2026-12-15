@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-8A3Tmm4jk5qXnMzFlnHmjPUGzDulOx38q67iokXAlng='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-iLdUHJSUodMn+ZQw/P3dYliM6q4G67DhrrI65pO4gKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8591,6 +8591,7 @@ function emfEmpHtml(cnpj){
   h+=emfDebs(e.deb);
   if(typeof empBlocos==="function"){try{const eb=empBlocos(cnpj);if(eb)h+=eb}catch(x){}}
   h+=emfOfertas(e.n);
+  try{if(EM.d.geradoEm)h+='<p class="sub" style="font-size:.78rem;margin-top:8px">Fonte: CVM (cadastro de companhias abertas, DFP e ITR), coletado em '+fdate(Date.parse(EM.d.geradoEm))+'. Balanços trimestrais saem com semanas de atraso; use a data de cada período na tabela.</p>'}catch(x){}
   return h}
 function emfGauge(v,vmax,zones){ // velocímetro semicircular; zones=[[limite,cor],...] crescentes; agulha em v
   const cx=90,cy=92,r=72,ang=p=>Math.PI*(1-Math.max(0,Math.min(1,p))),pt=p=>{const a=ang(p);return [cx+r*Math.cos(a),cy-r*Math.sin(a)]};
@@ -8631,6 +8632,7 @@ function emfBancoHtml(cod){
     h+='<section class="panel"><div class="label">Evolução trimestral</div><div class="tablewrap" style="max-height:none"><table class="ctab"><thead><tr><th style="text-align:left">Data-base</th>'+COL.map(a=>'<th>'+a[0]+'</th>').join("")+'</tr></thead><tbody>'
       +c.ds.slice().reverse().map(d=>{const r=b.h[d]||{};return '<tr><td style="text-align:left">'+dd(d)+'</td>'+COL.map(a=>a[2](r)).join("")+'</tr>'}).join("")+'</tbody></table></div></section>'}
   h+='<section class="panel"><div class="label">Cobertura do FGC</div><p class="sub" style="margin:4px 0">Para CDB, LCI, LCA, LC e RDB deste banco, o FGC garante até R$ 250 mil por CPF por instituição (teto de R$ 1 milhão a cada 4 anos somando todas). Acima disso, ou em produtos sem FGC (como letras financeiras), o risco é o do próprio banco — use os indicadores acima.</p></section>';
+  try{const base=(BK.d.datas&&BK.d.datas[0])||'';if(BK.d.geradoEm)h+='<p class="sub" style="font-size:.78rem;margin-top:8px">Fonte: Banco Central, IF.data'+(base?' · base de '+esc(String(base)):'')+' · coletado em '+fdate(Date.parse(BK.d.geradoEm))+'. O IF.data é semestral/trimestral e sai com atraso.</p>'}catch(x){}
   return h}
 function emfRender(){
   const old=$("emfPop");if(old)old.remove();if(!EMF.id)return;
