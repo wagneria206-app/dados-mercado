@@ -46,8 +46,21 @@ NOMES = {"cvm_ofertas": "CVM · ofertas públicas (Resolução 160)", "anbima_pr
          "dxy": "Fed · índice do dólar", "brent": "EIA · petróleo Brent",
          "ativos": "B3 e CVM · cotações, proventos e balanços", "fundos": "CVM · cotas, cadastro e carteiras dos fundos"}
 LIMITE_H = 60  # (antigo) sem nova leitura há mais que isso (horas) = atrasada
-# atraso medido em dias úteis (fim de semana e feriado não contam): até quantos dias úteis sem leitura nova é normal
-TOLERANCIA_DU = {"Mercado": 1, "Bolsa": 1, "Fundos": 1, "Bolsa americana": 2, "Economia": 2}
+# atraso da EXECUÇÃO medido em dias úteis (fim de semana e feriado não contam): até quantos dias úteis sem o robô rodar é normal
+TOLERANCIA_DU = {"Mercado": 1, "Bolsa": 1, "Fundos": 1, "Bolsa americana": 2, "Economia": 2, "Bancos": 8, "Emissores": 3}
+# frescor do DADO (não da execução): até quantos dias úteis o dado pode ficar sem AVANÇAR antes de acender alerta.
+# Um robô pode rodar todo dia e mesmo assim publicar sempre o mesmo dado velho (a fonte não divulgou nada novo); isto pega isso.
+_DADO_DIARIO = {"bcb_cdi_selic", "bcb_dolar_ptax", "anbima_curva_juros", "anbima_curva_hist", "b3_futuros",
+                "tesouro_direto", "tesouro_direto_site", "anbima_debentures", "anbima_titulos_publicos", "anbima_ima"}
+_DADO_TOL = {"fundos": 8, "ativos": 4, "bancos": 70, "focus": 6}
+
+
+def tol_dado(fid):
+    if fid in _DADO_TOL:
+        return _DADO_TOL[fid]
+    if fid in _DADO_DIARIO:
+        return 4
+    return 40   # mensais e desconhecidas: só acusa dado claramente morto, para não gerar alarme falso
 
 
 def pascoa(y):
@@ -111,11 +124,22 @@ def fontes():
     for k, v in (st.get("fontes") or {}).items():
         out.append({"id": k, "grupo": "Mercado", "ok": bool(v.get("ok")), "em": v.get("em"), "data": v.get("data"),
                     "erro": (v.get("erro") or v.get("motivo") or "")[:200] if not v.get("ok") else ""})
-    for ref, arq, grupo, chave_ts in (("ativos", "estado.json", "Bolsa", "geradoEm"), ("fundos", "estado.json", "Fundos", "geradoEm")):
+    for ref, arq, grupo, chave_ts in (("ativos", "estado.json", "Bolsa", "geradoEm"), ("fundos", "estado.json", "Fundos", "geradoEm"),
+                                      ("bancos", "estado.json", "Bancos", "geradoEm"), ("emissores", "estado.json", "Emissores", "geradoEm")):
         e = show(ref, arq) or {}
         diag = {k: v for k, v in (e.get("diag") or {}).items() if erro_de_verdade(v)}
-        out.append({"id": ref, "grupo": grupo, "ok": not diag, "em": e.get(chave_ts),
-                    "erro": "; ".join(f"{k}: {v}" for k, v in list(diag.items())[:3])[:300]})
+        ent = {"id": ref, "grupo": grupo, "ok": not diag, "em": e.get(chave_ts),
+               "erro": "; ".join(f"{k}: {v}" for k, v in list(diag.items())[:3])[:300]}
+        try:   # data do dado mais recente, para medir frescor (não só execução); defensivo: qualquer erro só pula a checagem
+            if ref == "fundos":
+                cal = (show("fundos", "cal.json") or {}).get("d") or []
+                ent["data"] = cal[-1] if cal else None
+            elif ref == "bancos":
+                ds = e.get("datas") or []
+                ent["data"] = max(ds) if ds else None
+        except Exception:  # noqa: BLE001
+            pass
+        out.append(ent)
     e = show("eua", "estado.json") or {}
     diag = e.get("diag") or {}
     for k in ("indices", "screener", "sec_tickers", "empresas"):
@@ -141,6 +165,17 @@ def fontes():
         if f["ok"] and (du is None or (du > TOLERANCIA_DU.get(f["grupo"], 1) and horas > 30)):
             f["ok"] = False
             f["erro"] = "sem leitura nova " + (f"há {du} dias úteis" if du is not None else "registrada")
+        try:   # frescor do próprio dado: o robô rodou, mas o dado parou de avançar? (defensivo: erro aqui só pula a checagem)
+            dd = str(f.get("data") or "")[:10]
+            if f["ok"] and len(dd) >= 7:
+                data_d = dt.date.fromisoformat(dd if len(dd) == 10 else dd[:7] + "-28")
+                hoje_d = dt.date.fromisoformat(HOJE)
+                ddu = dias_uteis(data_d, hoje_d)
+                if data_d < hoje_d and ddu > tol_dado(f["id"]):
+                    f["ok"] = False
+                    f["erro"] = f"dado parado em {data_d.strftime('%d/%m/%Y')} (há {ddu} dias úteis sem avançar)"
+        except Exception:  # noqa: BLE001
+            pass
     return out
 
 
