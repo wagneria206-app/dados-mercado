@@ -62,6 +62,7 @@ function emfEmpHtml(cnpj){
   h+=emfDebs(e.deb);
   if(typeof empBlocos==="function"){try{const eb=empBlocos(cnpj);if(eb)h+=eb}catch(x){}}
   h+=emfOfertas(e.n);
+  try{if(EM.d.geradoEm)h+='<p class="sub" style="font-size:.78rem;margin-top:8px">Fonte: CVM (cadastro de companhias abertas, DFP e ITR), coletado em '+fdate(Date.parse(EM.d.geradoEm))+'. Balanços trimestrais saem com semanas de atraso; use a data de cada período na tabela.</p>'}catch(x){}
   return h}
 function emfGauge(v,vmax,zones){ // velocímetro semicircular; zones=[[limite,cor],...] crescentes; agulha em v
   const cx=90,cy=92,r=72,ang=p=>Math.PI*(1-Math.max(0,Math.min(1,p))),pt=p=>{const a=ang(p);return [cx+r*Math.cos(a),cy-r*Math.sin(a)]};
@@ -102,6 +103,7 @@ function emfBancoHtml(cod){
     h+='<section class="panel"><div class="label">Evolução trimestral</div><div class="tablewrap" style="max-height:none"><table class="ctab"><thead><tr><th style="text-align:left">Data-base</th>'+COL.map(a=>'<th>'+a[0]+'</th>').join("")+'</tr></thead><tbody>'
       +c.ds.slice().reverse().map(d=>{const r=b.h[d]||{};return '<tr><td style="text-align:left">'+dd(d)+'</td>'+COL.map(a=>a[2](r)).join("")+'</tr>'}).join("")+'</tbody></table></div></section>'}
   h+='<section class="panel"><div class="label">Cobertura do FGC</div><p class="sub" style="margin:4px 0">Para CDB, LCI, LCA, LC e RDB deste banco, o FGC garante até R$ 250 mil por CPF por instituição (teto de R$ 1 milhão a cada 4 anos somando todas). Acima disso, ou em produtos sem FGC (como letras financeiras), o risco é o do próprio banco — use os indicadores acima.</p></section>';
+  try{const base=(BK.d.datas&&BK.d.datas[0])||'';if(BK.d.geradoEm)h+='<p class="sub" style="font-size:.78rem;margin-top:8px">Fonte: Banco Central, IF.data'+(base?' · base de '+esc(String(base)):'')+' · coletado em '+fdate(Date.parse(BK.d.geradoEm))+'. O IF.data é semestral/trimestral e sai com atraso.</p>'}catch(x){}
   return h}
 function emfRender(){
   const old=$("emfPop");if(old)old.remove();if(!EMF.id)return;

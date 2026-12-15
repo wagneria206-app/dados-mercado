@@ -208,7 +208,7 @@ Lista refeita pela montagem (`python app/build.py`) a cada mudança.
 
 **`js/9-mercado-abas-e-inicio/`** — Mercado: abas Juros, Crédito, Inflação, Índices e Dólar; dados dos robôs; busca, ajustes e apresentação; inicialização
 
-- `586-ficha-do-emissor.js` (17 KB)
+- `586-ficha-do-emissor.js` (18 KB)
 - `588-fidc.js` (5 KB)
 - `589-oportunidades-do-dia.js` (22 KB)
 - `591-oportunidades.js` (15 KB)
