@@ -15,7 +15,11 @@ function spCalc(){
     spBoot().then(()=>{if(activeMod==="sp"&&FN.idx&&AT.idx)spCalc()});return}
   spTopHtml();spRun();
 }
-function spItemNome(it){return nomeCx(it.n)||it.k}
+function spItemNome(it){if(it.n)return nomeCx(it.n);
+  // sem nome guardado: busca o nome atual no índice (fundo pela CVM, ativo pela B3) em vez de mostrar o código cru
+  try{if(it.t==="f"&&typeof FN!=="undefined"&&FN.idx){const r=fnRow(it.k);if(r&&r[1])return nomeCx(r[1])}
+    else if(it.t==="a"&&typeof AT!=="undefined"&&AT.idx){const r=atRow(it.k);if(r&&r[1])return nomeCx(r[1])}}catch(e){}
+  return it.k}
 const spHoje=()=>new Date().toISOString().slice(0,10);
 function spClientes(){return [...new Set(SP.carts.map(x=>String(x.cli||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"))}
 function spRotulo(x){return (x.cli?x.cli+" · ":"")+x.nome+(x.modo==="carteira"?" (carteira)":x.sit==="efetivada"?" (efetivada)":" (proposta)")}
