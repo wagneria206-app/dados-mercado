@@ -39,7 +39,10 @@ function spPosCalc(c,its,Ds){
     p.mv.forEach(m=>{if(m.d>dv)return;const lv=spAt(p.S,m.d);if(!lv){p.sem.push(m.d);return}const q=m.q||Math.abs(m.v)/lv[1];   // fundo com quantidade de cotas informada: vale a quantidade do extrato
       if(m.v>0){p.lotes.push({d:m.d,q,custo:m.v,lv:lv[1]});p.cotas+=q;p.apl+=m.v;p.cf.push([m.d,-m.v])}
       else{let r=q;p.resg+=-m.v;p.cf.push([m.d,-m.v]);while(r>1e-12&&p.lotes.length){const l=p.lotes[0],t=Math.min(r,l.q),f=t/l.q;l.custo-=l.custo*f;l.q-=t;r-=t;if(l.q<=1e-12)p.lotes.shift()}p.cotas=p.lotes.reduce((a,l)=>a+l.q,0)}});
-    const lv=spAt(p.S,dv);p.lvF=lv?lv[1]:null;p.lvD=lv?lv[0]:null;p.v=p.lvF?p.cotas*p.lvF:0;p.custo=p.lotes.reduce((a,l)=>a+l.custo,0);
+    const lv=spAt(p.S,dv);p.lvF=lv?lv[1]:null;p.lvD=lv?lv[0]:null;
+    // cota informada pelo usuário (extrato do banco): sobrepõe só a valorização deste item; a série diária e a TWR seguem a CVM
+    if(p.x.t==="f"&&p.x.cotaInf&&+p.x.cotaInf.v>0){p.lvF=+p.x.cotaInf.v;p.lvD=p.x.cotaInf.d||p.lvD;p.cotaManual=true}
+    p.v=p.lvF?p.cotas*p.lvF:0;p.custo=p.lotes.reduce((a,l)=>a+l.custo,0);
     // IR estimado se resgatasse hoje, lote a lote
     const A=p.x.t==="a"&&AT.files.get(p.x.k),pr=A&&A.I?(d=>{let r=null;for(let j=0;j<A.I.length;j++){const dd=AT.cal[A.I[j]];if(dd<=d)r=A.R[j];else break}return r}):null;
     p.ir=0;p.lotes.forEach(l=>{const dias=(Date.parse(dv)-Date.parse(l.d))/DAY,vl=l.q*p.lvF;let g=vl-l.custo;
@@ -64,6 +67,8 @@ function spPosCalc(c,its,Ds){
   T.real=T.twr!=null&&T.ipca!=null?((1+T.twr/100)/(1+T.ipca/100)-1)*100:null;
   const anos=(Date.parse(dv)-Date.parse(d0))/(365*DAY);T.tirP=T.tir!=null?(Math.pow(1+T.tir,Math.max(anos,1/365))-1)*100:null;
   T.cdiS=cdiS;
+  // com cota informada, o patrimônio (R$) fecha no valor atual real; a curva de rentabilidade por cotas (idx) não muda
+  if(pts.length&&P.some(p=>p.cotaManual))pts[pts.length-1].v=T.v;
   return {P,T,dv,d0,pts,semDado:P.filter(p=>p.sem.length).map(p=>spItemNome(p.x))};
 }
 function spPosHtml(c,its,Ds){
@@ -72,9 +77,10 @@ function spPosHtml(c,its,Ds){
   SP_POS={c,X};
   const {P,T,dv,d0,pts}=X,kp=(a,b,cc)=>'<div class="fnkp"><span>'+a+'</span><b>'+b+'</b>'+(cc?'<small>'+cc+'</small>':'')+'</div>',pct=v=>v==null?'—':fnPct(v),pa=v=>v==null?'—':fnPctT(v*100)+' a.a.';
   const dvs=fdate(Date.parse(dv+"T00:00:00Z")),d0s=fdate(Date.parse(d0+"T00:00:00Z"));
-  const hoje=new Date().toISOString().slice(0,10),atraso=Math.round((Date.parse(hoje)-Date.parse(dv))/DAY),temFundo=P.some(p=>p.x.t==="f");
+  const hoje=new Date().toISOString().slice(0,10),atraso=Math.round((Date.parse(hoje)-Date.parse(dv))/DAY),algumCVM=P.some(p=>!p.cotaManual&&p.x.t==="f"),temManual=P.some(p=>p.cotaManual);
   let h='<section class="panel" data-reltit="Posição atual (aplicações reais)"><h3>Posição atual</h3><p class="sub">Com as aplicações e os resgates informados, de '+d0s+' até '+dvs+' (último dia com dados de todos os itens).</p>'+rmSel(X);
-  if(atraso>=7)h+='<p class="warn" style="font-size:.84rem;margin:2px 0 8px">⚠ Os dados mais recentes são de <b>'+dvs+'</b> (há '+atraso+' dias). '+(temFundo?'A cota dos fundos vem da base mensal da CVM, que sai com semanas de atraso — a cota do mês atual ainda não saiu. ':'')+'O saldo pode divergir do extrato da instituição, ainda mais em itens voláteis que se moveram desde essa data. Confira a data da cota em cada linha.</p>';
+  if(atraso>=7&&algumCVM)h+='<p class="warn" style="font-size:.84rem;margin:2px 0 8px">⚠ Os dados mais recentes são de <b>'+dvs+'</b> (há '+atraso+' dias). A cota dos fundos vem da base mensal da CVM, que sai com semanas de atraso — a cota do mês atual ainda não saiu. O saldo pode divergir do extrato da instituição, ainda mais em itens voláteis que se moveram desde essa data. Confira a data da cota em cada linha, ou informe a cota atual do fundo ao editá-lo.</p>';
+  if(temManual)h+='<p class="sub" style="font-size:.82rem;margin:2px 0 8px;color:var(--gain)">Itens com <b>cota informada</b> usam o valor que você digitou do extrato na valorização (saldo, peso e IR). A rentabilidade por cotas da carteira continua pela cota oficial da CVM.</p>';
   h+='<div class="fnkpis">'+kp("Valor aplicado",brl(T.apl),T.resg?'resgatado '+brl(T.resg):'')+kp("Valor atual",brl(T.v),'líquido de IR (estimado) '+brl(T.liq))+kp("Ganho",'<span class="'+(T.ganho>=0?'pos':'neg')+'">'+brl(T.ganho)+'</span>','se estivesse no CDI: '+brl(T.seCdi))
     +kp("Rentabilidade da carteira",pct(T.twr),T.cdi!=null&&T.twr!=null&&T.cdi>0?(T.twr>0?fx(T.twr/T.cdi*100,0)+'% do CDI':'CDI '+fnPctT(T.cdi)):'por cotas, sem efeito dos aportes')
     +kp("Rentabilidade do cliente (TIR)",pa(T.tir),T.tirLiq!=null?'líquida de IR '+pa(T.tirLiq):'')
@@ -123,7 +129,7 @@ function spPosTabela(c,P,T){
       +'<tr class="spgrph"><th></th><th style="text-align:left">Produto</th><th class="c-sm">Vencimento</th><th class="c-md" style="text-align:left">Taxa de aplicação</th><th class="c-ph">Quantidade</th><th class="c-ph">Preço (R$)</th><th class="c-sm">Saldo líquido (R$)</th><th>Saldo bruto (R$)</th><th>Peso atual</th></tr>';
     L.forEach(p=>{const x=p.x,j=c.itens.indexOf(x),v=spVenc(x),q=typeof spQtd==="function"?spQtd(x):null,g2=p.v+p.resg-p.apl;
       const tx=x.t==="s"&&x.rf?spRfLab(x.rf,+x.x||0):'—',pu=q>0&&p.v>0?p.v/q:null;
-      const defC=p.lvD&&p.lvD.slice(0,7)<hoje.slice(0,7),cotaNota=(x.t==="f"&&p.lvD)?'<small style="display:block;color:'+(defC?'var(--warn)':'var(--muted)')+'">cota de '+fdate(Date.parse(p.lvD+"T00:00:00Z"))+(defC?' ⚠':'')+'</small>':'';
+      const manual=p.cotaManual,defC=!manual&&p.lvD&&p.lvD.slice(0,7)<hoje.slice(0,7),cotaNota=(x.t==="f"&&p.lvD)?'<small style="display:block;color:'+(manual?'var(--gain)':defC?'var(--warn)':'var(--muted)')+'">cota de '+fdate(Date.parse(p.lvD+"T00:00:00Z"))+(manual?' (informada)':defC?' ⚠':'')+'</small>':'';
       h+='<tr class="sppl"><td><button type="button" class="sppm" data-spposab="'+j+'" aria-expanded="false" aria-label="Ver o desempenho">+</button></td><td style="text-align:left" class="tw"><i class="fndot" style="background:'+CMP_COLS[j%CMP_COLS.length]+'"></i>'+spPosProd(x)+'</td>'
         +'<td class="c-sm">'+(v?fdate(Date.parse(v.d+"T00:00:00Z")):'—')+'</td><td class="c-md" style="text-align:left">'+esc(tx)+'</td><td class="c-ph">'+(q>0?fx(q,spQd(q)):'—')+'</td><td class="c-ph">'+(pu?fx(pu,x.t==="a"?2:x.t==="f"||pu<100?6:4):'—')+cotaNota+'</td>'
         +'<td class="c-sm">'+fx(p.liq,2)+'</td><td><b>'+fx(p.v,2)+'</b></td><td><b>'+(T.v?fx(p.v/T.v*100,1)+'%':'—')+'</b></td></tr>'
