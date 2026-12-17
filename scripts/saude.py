@@ -47,7 +47,7 @@ NOMES = {"cvm_ofertas": "CVM · ofertas públicas (Resolução 160)", "anbima_pr
          "ativos": "B3 e CVM · cotações, proventos e balanços", "fundos": "CVM · cotas, cadastro e carteiras dos fundos"}
 LIMITE_H = 60  # (antigo) sem nova leitura há mais que isso (horas) = atrasada
 # atraso da EXECUÇÃO medido em dias úteis (fim de semana e feriado não contam): até quantos dias úteis sem o robô rodar é normal
-TOLERANCIA_DU = {"Mercado": 1, "Bolsa": 1, "Fundos": 1, "Bolsa americana": 2, "Economia": 2, "Bancos": 8, "Emissores": 3}
+TOLERANCIA_DU = {"Mercado": 1, "Bolsa": 1, "Fundos": 1, "Bolsa americana": 2, "Economia": 2, "Bancos": 8, "Emissores": 8}   # bancos e emissores rodam semanalmente (domingo)
 # frescor do DADO (não da execução): até quantos dias úteis o dado pode ficar sem AVANÇAR antes de acender alerta.
 # Um robô pode rodar todo dia e mesmo assim publicar sempre o mesmo dado velho (a fonte não divulgou nada novo); isto pega isso.
 _DADO_DIARIO = {"bcb_cdi_selic", "bcb_dolar_ptax", "anbima_curva_juros", "anbima_curva_hist", "b3_futuros",
@@ -115,7 +115,11 @@ def show(ref, caminho):
 
 
 def erro_de_verdade(v):
-    return isinstance(v, str) and re.search(r"(?i)erro|error|http|timeout|timed out|falh|exception|refused|recus|sem dados|não", v)
+    if not isinstance(v, str):
+        return False
+    if re.fullmatch(r"(?i)\s*sem dados ainda\s*", v):
+        return False   # trimestre ainda não publicado (bancos/emissores) — é estado pendente normal, não falha
+    return bool(re.search(r"(?i)erro|error|http|timeout|timed out|falh|exception|refused|recus|sem dados|não", v))
 
 
 def fontes():
