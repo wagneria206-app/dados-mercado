@@ -1871,6 +1871,19 @@ def cvm_cri_cra():
                 "taxaTexto": taxa_txt, "index": idx, "rate": taxa,
                 "periodicidade": c.get("Pagamento_Periodicidade", ""), "amortizacao": c.get("Periodicidade_Amortizacao", ""),
                 "situacao": c.get("Situacao", ""), "lastro": g.get("Tipo_Lastro", ""),
+                # estrutura, garantias e rating — o que o informe da CVM traz sobre o produto (além do devedor)
+                "detalheLastro": g.get("Detalhamento_Lastro", ""),
+                "segmento": g.get("Especificacao_Tipo_Segmento", "") or g.get("Tipo_Segmento", ""),
+                "cadeia": g.get("Cadeia_Producao", ""),
+                "sobrecolateral": g.get("Sobrecolateralizacao", ""),
+                "retencaoRisco": g.get("Tipo_Retencao_Risco", "") or g.get("Retentor_Risco", ""),
+                "revolvencia": g.get("Revolvencia", ""),
+                "agenciaRating": g.get("Agencia_Classificadora", ""),
+                "dataRating": g.get("Data_Ultima_Classificacao", ""),
+                "plEmissao": g.get("Patrimonio_Liquido_Emissao", ""),
+                "agenteFiduciario": g.get("Agente_Fiduciario", ""),
+                "regimeFiduciario": g.get("Instituicao_Regime_Fiduciario", ""),
+                "outrasCaract": (g.get("Outras_Caracteristicas_Emissao", "") or "")[:300],
                 "competencia": c.get("Data_Referencia", ""), "fonte": "CVM – informe mensal de " + tipo,
             }
         resumo[tipo] = len(classes)
