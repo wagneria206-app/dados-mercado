@@ -83,6 +83,22 @@ O app **dá notas e aponta oportunidades, mas deixa a decisão com o usuário.**
   (A ANBIMA também publica preço/taxa indicativa de secundário de debêntures/CRI/CRA — feed em `developers.anbima.com.br`,
   OAuth2, que exige credencial; e índices IMA/IDA, preços indicativos, agenda de eventos e preços de FIDC — ver §8,
   "fontes ANBIMA a avaliar".)
+- **Devedor de CRI/CRA — outras vias pesquisadas (dez/2026):** o dado existe estruturado em mais lugares.
+  (a) **B3** tornou obrigatórios no registro de CRI/CRA os campos **Tipo de Lastro, Devedor do lastro e CPF/CNPJ do
+  devedor**; e publica diariamente o arquivo `CARACTERISTICAEMISSAOPRIVADAVM` (campos 78 "Tipo de Lastro:
+  CORPORATIVO/PULVERIZADO" e 79 "Lastro (Nome devedor)") — mas esse arquivo é "aos Participantes" (pode exigir acesso B3);
+  o `Cadastro_Instrumentos_Balcao` do Boletim Diário é público e pode trazer ao menos o tipo de lastro.
+  (b) **Termo de securitização** (Fundos.NET) nomeia o devedor e **o robô já baixa cada termo** (hoje só para o cronograma)
+  → dá para extrair por regex, sem fonte nova.
+  **Distinção que define o painel:** só **lastro CORPORATIVO** tem um devedor único (às vezes companhia aberta) cuja saúde
+  financeira cabe reaproveitar da base de emissores; **PULVERIZADO** (financiamento imobiliário, recebíveis de varejo) não
+  tem um balanço — o risco é a estrutura (subordinação, sobregarantia, inadimplência da carteira). O informe mensal da CVM
+  já traz `Tipo_Lastro`.
+  **PLANO (passo a passo):** (1) rodar `scripts/diag_cri_cra_devedor.py` no servidor — lista os CSVs/colunas do informe da
+  CVM que o robô já baixa (checa se o devedor está num CSV ignorado hoje) e testa a extração do devedor do termo; (2) para
+  CRI/CRA corporativos cujo devedor seja companhia aberta, casar o CNPJ com a base de emissores e mostrar a mesma ficha das
+  debêntures; (3) pulverizado/devedor privado → marcar e cair na estrutura. Camadas seguintes: B3 (se liberar o arquivo) e
+  ANBIMA. Cobertura é parcial de início (cresce a cada termo lido).
 - **Cache dos dados (#194):** todos os carregadores usam `fetch(..., {cache:"no-cache"})` — revalida com o servidor
   e recebe `304` quando o dado não mudou (rápido, sem rebaixar os MB). O `roboJson` era a exceção (`?t=Date.now()` +
   `no-store`, que desligava o cache); foi alinhado ao padrão. Ao acrescentar um carregador, use `no-cache`.
