@@ -53,6 +53,7 @@ csv.field_size_limit(2**31 - 1)   # arquivos da CVM com campos de texto muito lo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cronograma  # noqa: E402
+import devedor  # noqa: E402
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DADOS = os.path.join(RAIZ, "data")
@@ -2452,6 +2453,22 @@ def fundosnet_textos():
             por_doc.setdefault(i, []).append(cod)
     cronos = ler_json("cri_cra_cronogramas.json", {})
     cvm = CRI_CRA or ler_json("cri_cra_cvm.json", {}).get("certificados", {})
+    devs = ler_json("cri_cra_devedores.json", {}).get("devedores", {})
+
+    def extrair_devedor(i, txt):
+        """Devedor/cedente do lastro, lido do termo (heurística). O aditamento mais novo prevalece."""
+        d = devedor.extrair(txt)
+        if not d:
+            return
+        for cod in por_doc.get(i, []):
+            velho = devs.get(cod)
+            if velho and velho.get("docId", 0) > i:
+                continue
+            s = cvm.get(cod) or {}
+            devs[cod] = {"nome": d.get("nome", ""), "cnpj": d.get("cnpj", ""), "via": d.get("via", ""),
+                         "trecho": d.get("trecho", ""), "lastro": s.get("lastro", ""),
+                         "detalheLastro": s.get("detalheLastro", ""), "docId": i,
+                         "extraidoEm": AGORA.isoformat(timespec="seconds")}
 
     def extrair_cronogramas(i, txt):
         """Lê a tabela de pagamentos do termo para cada série do documento; o aditamento mais novo prevalece."""
@@ -2497,6 +2514,10 @@ def fundosnet_textos():
                 continue
             if txt:
                 res["cronogramas"] = extrair_cronogramas(i, txt)
+                try:
+                    extrair_devedor(i, txt)
+                except Exception:  # noqa: BLE001
+                    pass
             reg = feitos.setdefault(str(i), {})
             if res["ok"]:
                 reg.update(res, em=AGORA.isoformat(timespec="seconds"))
@@ -2510,6 +2531,7 @@ def fundosnet_textos():
                 erros += 1
     gravar_json("termos/textos.json", feitos)
     gravar_json("cri_cra_cronogramas.json", cronos)
+    gravar_json("cri_cra_devedores.json", {"geradoEm": AGORA.isoformat(timespec="seconds"), "devedores": devs})
     total_ok = sum(1 for v in feitos.values() if v.get("ok"))
     # falha só quando o Fundos.NET não entregou nada (documentos escaneados não são falha da fonte)
     if pend and novos == 0 and erros and not escaneados:
