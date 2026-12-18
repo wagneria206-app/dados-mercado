@@ -85,6 +85,10 @@ function cmpJan(F,n,p1){ // janelas móveis de n meses com os fechamentos de fim
   return {jn:R.length,jcdi:C.length?ac/C.length*100:null,jpos:pos/R.length*100,jmed:R.reduce((a,x)=>a+x,0)/R.length,jmd:s[Math.floor(s.length/2)],jmin:s[0],jmax:s[s.length-1],jc:C.length?C.reduce((a,x)=>a+x,0)/C.length:null};
 }
 function cmpJanSeries(F,n){const out=[];F.MK.forEach(k=>{if(F.M.has(k-n))out.push([fnMt(k),(F.M.get(k).q/F.M.get(k-n).q-1)*100])});return out}
+// linha com o valor e a data da cota oficial (CVM) mais recente do fundo, para conferir com o banco; ⚠ quando é de um mês anterior
+function cmpCotaSub(F){const lp=fnLast(F);if(!lp||lp.q==null||!isFinite(lp.t))return '';
+  const stale=new Date(lp.t).toISOString().slice(0,7)<new Date().toISOString().slice(0,7);
+  return '<small style="display:block;color:'+(stale?'var(--warn)':'var(--muted)')+'">cota R$ '+fx(lp.q,lp.q<100?6:4)+' · '+fdate(lp.t)+(stale?' ⚠':'')+'</small>';}
 function cmpTable(K,st,rows,bmRows,ref){
   const col=j=>CMP_COLS[j%CMP_COLS.length];
   if(st.tab==="cor"){
@@ -100,7 +104,7 @@ function cmpTable(K,st,rows,bmRows,ref){
   const so=st.sort[st.tab];if(so){const [c,d]=so;vals.sort((a,b)=>{const p=a.v[c],q=b.v[c];if(p==null&&q==null)return 0;if(p==null)return 1;if(q==null)return -1;return typeof p==="string"?d*p.localeCompare(q):d*(p-q)})}
   let h='';if(st.tab==="jan")h+='<div class="fnrow">'+fnSeg("cmpjan",[["12","12 meses"],["24","24 meses"],["36","36 meses"]],String(st.jan))+'</div>';
   h+='<div class="tablewrap cmpwrap" style="max-height:none"><table class="ctab cmptab"><thead><tr><th class="cmpn" style="text-align:left">'+(K.kind==="f"?"Fundo":"Ativo")+'</th>'+cols.map(([l,c,,cl])=>'<th'+(cl?' class="'+cl+'"':'')+' data-cmpsort="'+K.kind+'|'+c+'">'+l+(so&&so[0]===c?(so[1]<0?' ▾':' ▴'):'')+'</th>').join("")+'</tr></thead><tbody>';
-  vals.forEach(({x,v})=>{h+='<tr><td class="cmpn"><i class="fndot" style="background:'+col(x.j)+'"></i><button type="button" class="link" data-'+K.open+'="'+K.key(x.F)+'">'+esc(K.name(x.F).slice(0,52))+'</button></td>'+cols.map(([l,c,f,cl])=>'<td'+(cl?' class="'+cl+'"':'')+' data-l="'+esc(String(l).replace(/<[^>]+>/g,""))+'">'+(v[c]===undefined?'—':f(v[c]))+'</td>').join("")+'</tr>'});
+  vals.forEach(({x,v})=>{h+='<tr><td class="cmpn"><i class="fndot" style="background:'+col(x.j)+'"></i><button type="button" class="link" data-'+K.open+'="'+K.key(x.F)+'">'+esc(K.name(x.F).slice(0,52))+'</button>'+(K.kind==="f"?cmpCotaSub(x.F):'')+'</td>'+cols.map(([l,c,f,cl])=>'<td'+(cl?' class="'+cl+'"':'')+' data-l="'+esc(String(l).replace(/<[^>]+>/g,""))+'">'+(v[c]===undefined?'—':f(v[c]))+'</td>').join("")+'</tr>'});
   // índices de referência
   if(ref&&(st.tab==="ret"||st.tab==="jan"))bmRows.forEach(b=>{const o={};if(st.tab==="ret"){const a={t:ref.p0.t,i:fnCalIdx(ref.p0.t),k:ref.p0.k},z={t:ref.p1.t,i:fnCalIdx(ref.p1.t),k:ref.p1.k};o.r=fnBmRet(b,a,z);const cd=fnBmRet("cdi",a,z);o.pcdi=o.r!=null&&cd>0?o.r/cd*100:null;
       const l=fnLast(ref.F);[["mes","rm"],["ano","ra"],["12","r12"],["24","r24"],["36","r36"],["60","r60"]].forEach(([p,c])=>{const s=fnStart(ref.F,p);o[c]=s?fnBmRet(b,s,l):null})}

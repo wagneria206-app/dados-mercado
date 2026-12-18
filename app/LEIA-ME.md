@@ -150,7 +150,7 @@ Lista refeita pela montagem (`python app/build.py`) a cada mudança.
 
 **`js/6-comparador-carteiras/`** — Comparador, simulador de carteiras e relatório em PDF
 
-- `485-comparador-fundos-e-ativos-ate.js` — Comparador (fundos e ativos, até 25), janelas móveis, similares, gross-up, gestoras (21 KB)
+- `485-comparador-fundos-e-ativos-ate.js` — Comparador (fundos e ativos, até 25), janelas móveis, similares, gross-up, gestoras (22 KB)
 - `486-grupos-de-acompanhamento.js` (8 KB)
 - `490-janelas-moveis-na-pagina-do.js` — janelas móveis na página do fundo ou ativo (1 KB)
 - `495-fundos-similares-e-gross-up.js` — fundos similares e gross-up (página do fundo) (5 KB)
