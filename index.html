@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-kr3v9EQ54Z0M5Alhom6umaL4SbRDppqRREm5kbjOQGU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-tKtRoa7qp+zLVpodQsL5NUQ0sjorH4kppkHqhs8uULo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://dados.wfinvestimentos.com.br https://raw.githubusercontent.com https://api.github.com https://servicodados.ibge.gov.br; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="wf-dados" content="github"><meta name="wf-senha" content=""><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12294A"><link rel="apple-touch-icon" href="icone-192.png"><link rel="icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WF Investimentos"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}[hidden]{display:none!important}</style></head><body><title>WF Investimentos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8438,6 +8438,88 @@ const mcCut=(P,anos)=>{const c=Date.now()-anos*365.25*DAY;return P.filter(p=>p[0
 function mcYoY(L,lag){lag=lag||12;const out=[];for(let i=lag;i<L.length;i++)if(L[i-lag][1])out.push([L[i][0],(L[i][1]/L[i-lag][1]-1)*100]);return out}
 function mcWait(){if(!MC.d){mcBoot();return MC.err&&!MC.load?'<p class="warn">A base de economia ainda não está disponível ('+esc(MC.err.message||MC.err)+'). Tente de novo mais tarde.</p>':'<p class="sub">Carregando os dados de economia…</p>'}return null}
 
+/* ---------- Ficha de CRI/CRA: estrutura e garantias (informe mensal da CVM), devedor do lastro (termo de
+   securitização) e, quando o devedor é companhia aberta, a saúde financeira dele pela base de emissores.
+   Abre num overlay a partir do código no buscador de crédito. */
+const CCF = {cvm: null, dev: null, load: null, nomeIdx: null, id: null};
+function ccfBoot() {
+  if (CCF.cvm || CCF.load) return;
+  if (typeof emBoot === "function") emBoot();
+  CCF.load = Promise.all([roboGet("cri_cra_cvm.json").catch(() => null), roboGet("cri_cra_devedores.json").catch(() => null)])
+    .then(([a, b]) => {CCF.cvm = (a && a.certificados) || {}; CCF.dev = (b && b.devedores) || {}; CCF.load = null; if (CCF.id) ccfRender();})
+    .catch(() => {CCF.cvm = CCF.cvm || {}; CCF.dev = CCF.dev || {}; CCF.load = null; if (CCF.id) ccfRender();});
+}
+function ccfCnpj(c) {c = String(c || "").replace(/\D/g, ""); return c.length === 14 ? c.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5") : (c || "");}
+// índice nome-normalizado -> cnpj, da base de emissores (para cruzar o devedor quando o termo não traz o CNPJ)
+function ccfEmIdx() {
+  if (CCF.nomeIdx) return CCF.nomeIdx;
+  if (typeof EM === "undefined" || !EM.d || !EM.d.e) return null;
+  const m = {}; for (const cnpj in EM.d.e) {const n = fnNorm(EM.d.e[cnpj].n || ""); if (n && !m[n]) m[n] = cnpj;} CCF.nomeIdx = m; return m;
+}
+function ccfAchaEmissor(nome, cnpj) {
+  if (typeof EM === "undefined" || !EM.d || !EM.d.e) return null;
+  if (cnpj && EM.d.e[cnpj]) return cnpj;
+  const idx = ccfEmIdx(); if (!idx) return null;
+  const nn = fnNorm(nome || ""); if (nn.length < 4) return null;
+  if (idx[nn]) return idx[nn];
+  for (const k in idx) if ((k.startsWith(nn) || nn.startsWith(k)) && Math.abs(k.length - nn.length) <= 10) return idx[k];
+  return null;
+}
+function ccfHtml(cod) {
+  if (CCF.load) return '<p class="sub">Carregando…</p>';
+  const c = (CCF.cvm && CCF.cvm[cod]) || {}, d = (CCF.dev && CCF.dev[cod]) || {};
+  const row = (a, b) => b ? '<div class="row"><dt>' + a + '</dt><dd>' + b + '</dd></div>' : '';
+  if (!c.tipo && !c.lastro && !d.nome) return '<p class="sub" style="margin:8px 0">Ainda sem estrutura ou devedor para este papel. O robô preenche conforme lê os informes da CVM e os termos de securitização.</p>';
+  let h = '';
+  const prod = [
+    row("Tipo de lastro", esc([c.lastro, c.detalheLastro].filter(Boolean).join(" · "))),
+    row("Segmento", esc(c.segmento || c.cadeia || "")),
+    row("Rating", c.agenciaRating ? esc(c.agenciaRating) + (c.dataRating ? ' <small style="color:var(--muted)">(' + esc(c.dataRating) + ')</small>' : '') : ''),
+    row("Sobrecolateralização", /n[ãa]o se aplica/i.test(c.sobrecolateral || "") ? '' : esc(c.sobrecolateral || "")),
+    row("Retenção de risco", esc(c.retencaoRisco || "")),
+    row("Revolvência", esc(c.revolvencia || "")),
+    row("Situação", esc(c.situacao || "")),
+    row("Securitizadora", esc(nomeCx(c.securitizadora || ""))),
+    row("Agente fiduciário", esc(nomeCx(c.agenteFiduciario || ""))),
+  ].filter(Boolean).join("");
+  if (prod) h += '<div class="label">Estrutura e garantias</div><dl class="pcdl">' + prod + '</dl>';
+  if (c.outrasCaract) h += '<p class="sub" style="font-size:.82rem;margin:2px 0 0">' + esc(c.outrasCaract) + '</p>';
+
+  h += '<div class="label" style="margin-top:12px">Devedor do lastro</div>';
+  if (d.nome || d.cnpj) {
+    h += '<p style="margin:4px 0"><b>' + esc(nomeCx(d.nome) || ccfCnpj(d.cnpj) || "—") + '</b>' + (d.cnpj ? ' <small style="color:var(--muted)">' + ccfCnpj(d.cnpj) + '</small>' : '') + '</p>';
+    const ec = ccfAchaEmissor(d.nome, d.cnpj), e = ec && EM.d.e[ec], cc = e && (typeof emCalc === "function" ? emCalc(e) : null);
+    if (cc) h += '<p style="margin:4px 0"><b style="color:' + EM_COR[cc.nivel] + '">' + EM_NV[cc.nivel] + '</b> · dívida líq./EBITDA ' + (cc.lev != null ? fx(cc.lev, 1) + 'x' : '—') + ' · cobertura de juros ' + (cc.cob != null ? fx(cc.cob, 1) + 'x' : '—') + ' · liquidez corrente ' + (cc.liq != null ? fx(cc.liq, 2) : '—') + (cc.alerta && cc.alerta.length ? '<br><small class="warn">' + esc(cc.alerta.join(", ")) + '</small>' : '') + '</p><p class="sub" style="font-size:.8rem">Balanço de ' + (cc.base ? fdate(Date.parse(cc.base + "T00:00:00Z")) : '—') + ' na CVM. Histórico em Mercado › Crédito › Saúde dos emissores.</p>';
+    else h += '<p class="sub" style="font-size:.82rem">' + (d.cnpj || ccfAchaEmissor(d.nome, "") ? 'Devedor sem balanço na CVM (companhia fechada ou ainda não coletada).' : 'Devedor lido do termo; sem balanço público para cruzar automaticamente.') + '</p>';
+  } else {
+    h += '<p class="sub" style="font-size:.82rem;margin:4px 0">Ainda não extraído — lastro pulverizado (muitos devedores), termo escaneado, ou ainda na fila do robô.</p>';
+  }
+  h += '<p class="sub" style="font-size:.76rem;margin-top:10px">Estrutura e rating: informe mensal da CVM. Devedor: leitura automática do termo de securitização (Fundos.NET) — confirme no termo para decisões de investimento.</p>';
+  return h;
+}
+function ccfRender() {
+  const p = $("ccfBody"); if (p) p.innerHTML = ccfHtml(CCF.id);
+}
+function ccfAbre(cod) {
+  CCF.id = String(cod || "");
+  let o = $("ccfPop");
+  if (!o) {
+    o = document.createElement("div"); o.id = "ccfPop";
+    o.setAttribute("style", "position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto");
+    o.innerHTML = '<div class="panel" style="max-width:560px;width:100%;margin:40px auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Ficha do papel · <span id="ccfCod"></span></h3><button type="button" class="btn sec" data-ccffecha="1" aria-label="Fechar">✕</button></div><div id="ccfBody" style="margin-top:8px"></div></div>';
+    document.body.appendChild(o);
+  }
+  const cc = $("ccfCod"); if (cc) cc.textContent = CCF.id;
+  ccfBoot(); ccfRender();
+}
+function ccfFecha() {const o = $("ccfPop"); if (o) o.remove(); CCF.id = null;}
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest("[data-ccfabre]");
+  if (a) {ccfAbre(a.dataset.ccfabre); return;}
+  if (e.target.closest && e.target.closest("[data-ccffecha]")) {ccfFecha(); return;}
+  const pop = $("ccfPop"); if (pop && e.target === pop) ccfFecha();
+});
+document.addEventListener("keydown", e => {if (e.key === "Escape" && $("ccfPop")) ccfFecha();});
 /* ---------- Economia (Brasil) */
 function economiaHtml(){
   const w=mcWait();if(w)return [w];const D=MC.d,F=D.focus||{},B=D.br||{},out=[];
@@ -9947,7 +10029,7 @@ function crbTabela(){const box=$("crBusca");if(!box)return;if(!CRB.L){box.innerH
   const spT=x=>x.sp==null?'—':x.rf==="cdimais"?'CDI + '+fx(x.sp,2)+'%':(x.sp>=0?'+':'−')+fx(Math.abs(x.sp),2)+' p.p.',txT=x=>x.rf==="cdi"?fx(x.tx,2)+'% do CDI':x.rf==="cdimais"?'CDI + '+fx(x.tx,2)+'%':x.rf==="ipca"?'IPCA + '+fx(x.tx,2)+'%':fx(x.tx,2)+'% a.a.',agT=x=>x.agio==null?'<span style="color:var(--muted)">—</span>':'<span class="'+(x.agio<0?'pos':'neg')+'">'+(x.agio>=0?'+':'−')+fx(Math.abs(x.agio),2)+'%</span><small style="color:var(--muted)"> '+(x.agio<0?'deságio':'ágio')+'</small>';
   let h='<p class="sub" style="margin:8px 0 4px">'+fx(L.length,0)+' papéis'+(L.length>300?' (os 300 de maior spread abaixo)':'')+(CRB.ref?' · taxas ANBIMA de '+fdate(Date.parse(CRB.ref+"T00:00:00Z")):'')+'.</p>';
   h+='<div class="tablewrap" style="max-height:none"><table class="ctab ordenavel"><thead><tr><th style="text-align:left">Papel</th><th style="text-align:left">Tipo</th><th>Taxa ANBIMA</th><th>Spread</th><th>Preço vs par</th><th>Duration</th><th>Vencimento</th><th>IR</th><th>Risco (app)</th><th></th></tr></thead><tbody>'
-    +L.slice(0,300).map(x=>'<tr><td style="text-align:left" class="tw"><button type="button" class="link" data-deb="'+esc(x.cod)+'"><b>'+esc(x.cod)+'</b></button><small style="display:block;color:var(--muted)">'+esc(x.nome).slice(0,46)+(x.emissor&&x.tipo!=="Debênture"?' · '+esc(x.emissor).slice(0,30):'')+'</small></td><td style="text-align:left"><small>'+x.tipo+'</small></td><td data-ordem="'+x.tx+'">'+txT(x)+'</td><td data-ordem="'+(x.sp==null?-99:x.sp)+'"><b>'+spT(x)+'</b></td><td data-ordem="'+(x.agio==null?99:x.agio)+'">'+agT(x)+'</td><td data-ordem="'+(x.dur==null?-1:x.dur)+'">'+(x.dur!=null?fx(x.dur,1)+' anos':'—')+'</td><td data-ordem="'+(parseDate(x.venc)||0)+'">'+(x.venc?fdate(parseDate(x.venc)):'—')+'</td><td>'+(x.isento?'<span class="pos">isento PF</span>':'tributado')+'</td><td data-ordem="'+((x.nt=x.nt||rtNota(x))?x.nt.n:9)+'">'+rtSelo(x.nt)+'</td><td><button type="button" class="link" data-crbadd="'+esc(x.cod)+'" title="Incluir na carteira aberta">+ carteira</button></td></tr>').join("")+'</tbody></table></div>';
+    +L.slice(0,300).map(x=>'<tr><td style="text-align:left" class="tw"><button type="button" class="link" '+(x.tipo==="CRI/CRA"?"data-ccfabre":"data-deb")+'="'+esc(x.cod)+'"><b>'+esc(x.cod)+'</b></button><small style="display:block;color:var(--muted)">'+esc(x.nome).slice(0,46)+(x.emissor&&x.tipo!=="Debênture"?' · '+esc(x.emissor).slice(0,30):'')+'</small></td><td style="text-align:left"><small>'+x.tipo+'</small></td><td data-ordem="'+x.tx+'">'+txT(x)+'</td><td data-ordem="'+(x.sp==null?-99:x.sp)+'"><b>'+spT(x)+'</b></td><td data-ordem="'+(x.agio==null?99:x.agio)+'">'+agT(x)+'</td><td data-ordem="'+(x.dur==null?-1:x.dur)+'">'+(x.dur!=null?fx(x.dur,1)+' anos':'—')+'</td><td data-ordem="'+(parseDate(x.venc)||0)+'">'+(x.venc?fdate(parseDate(x.venc)):'—')+'</td><td>'+(x.isento?'<span class="pos">isento PF</span>':'tributado')+'</td><td data-ordem="'+((x.nt=x.nt||rtNota(x))?x.nt.n:9)+'">'+rtSelo(x.nt)+'</td><td><button type="button" class="link" data-crbadd="'+esc(x.cod)+'" title="Incluir na carteira aberta">+ carteira</button></td></tr>').join("")+'</tbody></table></div>';
   h+='<p class="sub" style="font-size:.8rem;margin-top:6px">Fonte: taxas indicativas da ANBIMA (debêntures e CRI/CRA do dia). Spread: IPCA+ menos a taxa da NTN-B de mesmo vencimento (interpolada, ANBIMA); prefixado menos a LTN de mesmo vencimento; DI+ é o próprio spread sobre o CDI. Duration em anos (dias úteis ÷ 252). Preço vs par: PU indicativo da ANBIMA em relação ao PU par (valor de face corrigido) — deságio é preço abaixo do par, ágio acima; o deságio pode indicar entrada mais barata, mas também costuma refletir risco de crédito maior. Isenção para pessoa física: debêntures incentivadas (Lei 12.431, marcadas com * pela ANBIMA), CRI e CRA. Risco (app): nota de 1 (baixo) a 5 (muito elevado) feita pelo app com o percentil do spread entre papéis de mesmo indexador e prazo parecido (ANBIMA), o rating informado pelos fundos à CVM quando existe, a dívida líquida/EBIT do emissor listado na bolsa e atrasos de CRI/CRA no informe da CVM; toque na nota para ver os motivos. Não é rating de agência. Taxa alta costuma refletir risco de crédito maior: veja o emissor, as garantias e a liquidez antes de investir.</p>';
   box.innerHTML=h}
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.crbf)return;CRB.f[t.dataset.crbf]=t.value;try{localStorage.setItem("crbF",JSON.stringify(CRB.f))}catch(x){}crbTabela()});
